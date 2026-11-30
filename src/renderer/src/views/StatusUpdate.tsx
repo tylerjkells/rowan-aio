@@ -457,6 +457,19 @@ function colorCells(html: string): string {
   )
 }
 
+/**
+ * The email for pasting into Google Docs. Docs turns a background around
+ * text into a highlight behind it, so the email's white page put a white box
+ * behind the white text on maroon. Here the page has no background (the Doc
+ * is white anyway) and every run of text says it has no highlight, as Docs'
+ * own copied text does. Cells keep their colors. Works on past issues too.
+ */
+function forGoogle(html: string): string {
+  return html
+    .replace(/^<table([^>]*?) bgcolor="#FFFFFF"([^>]*?)background-color:#FFFFFF;/, '<table$1$2')
+    .replace(/<span style="font-family:/g, '<span style="background-color:transparent;font-family:')
+}
+
 /** the email as it is copied; ed adds the preview's edit-in-place markers */
 function buildEmail(d: StatusUpdateData, ed = false): string {
   const m = d.meta
@@ -1064,9 +1077,10 @@ export function StatusUpdate({ title, onBack }: { title: string; onBack: () => v
 
   // ---- copy, months, import ----
 
-  async function copy(emailHtml: string, plain: string, done: string): Promise<void> {
+  /** onto the clipboard for Outlook, or for Google Docs */
+  async function copy(emailHtml: string, plain: string, done: string, google = false): Promise<void> {
     try {
-      await window.scribe.clipboard.writeRich(colorCells(emailHtml), plain)
+      await window.scribe.clipboard.writeRich(google ? forGoogle(emailHtml) : colorCells(emailHtml), plain)
       setToast(done)
     } catch {
       setToast('Couldn’t reach the clipboard. Try again in a moment.')
@@ -1086,13 +1100,15 @@ export function StatusUpdate({ title, onBack }: { title: string; onBack: () => v
     }
   }
 
-  function copyCurrent(): void {
+  function copyCurrent(google = false): void {
     void flush()
     const n = checks.length
     void copy(
       buildEmail(cur()),
       buildPlain(cur()),
-      (n ? `Copied, with ${n} item${n === 1 ? '' : 's'} still flagged. ` : 'Copied. ') + PASTE_TIP
+      (n ? `Copied, with ${n} item${n === 1 ? '' : 's'} still flagged. ` : 'Copied. ') +
+        (google ? 'Paste it into the Google Doc.' : PASTE_TIP),
+      google
     )
   }
 
@@ -1303,7 +1319,10 @@ export function StatusUpdate({ title, onBack }: { title: string; onBack: () => v
           <button className="btn btn-ghost" onClick={openRollover} title="Save this month under Past issues and start the next one">
             Start next month
           </button>
-          <button className="btn btn-primary" onClick={copyCurrent} title="Copy the email, formatted, to paste into Outlook">
+          <button className="btn" onClick={() => copyCurrent(true)} title="Copy the email, formatted, to paste into a Google Doc">
+            Copy for Google Docs
+          </button>
+          <button className="btn btn-primary" onClick={() => copyCurrent()} title="Copy the email, formatted, to paste into Outlook">
             Copy for Outlook
           </button>
         </>
@@ -2167,15 +2186,15 @@ export function StatusUpdate({ title, onBack }: { title: string; onBack: () => v
             <span className="su-preview-actions">
               <button
                 className="btn"
-                onClick={() =>
-                  copy(
-                    issue.html,
-                    issue.plain,
-                    `Copied ${issue.month}. ${PASTE_TIP}`
-                  )
-                }
+                onClick={() => copy(issue.html, issue.plain, `Copied ${issue.month}. ${PASTE_TIP}`)}
               >
-                Copy this issue
+                Copy for Outlook
+              </button>
+              <button
+                className="btn"
+                onClick={() => copy(issue.html, issue.plain, `Copied ${issue.month}. Paste it into the Google Doc.`, true)}
+              >
+                Copy for Google Docs
               </button>
               <button
                 className="btn"
