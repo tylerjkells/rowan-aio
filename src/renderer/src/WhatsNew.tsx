@@ -6,6 +6,9 @@ import { useEffect, useState } from 'react'
  * history. scripts/whatsnew-notes.js reads this map for the GitHub release.
  */
 const NOTES: Record<string, string[]> = {
+  '0.51.0': [
+    'Copy for Google Docs sits beside Copy for Outlook in the status update, and on a past issue you’re viewing. Pasted into a Google Doc, the white text on the dark bands now shows instead of hiding behind a white highlight. Copy for Outlook is unchanged.'
+  ],
   '0.50.0': [
     'Change any word in the status update. The new Wording panel lists every fixed piece of the email (the team name, the title, section and count names, table headings, buttons, the request box, the past updates line and the footer), with Reset to go back to the default. Most can also be clicked and typed over right in the email preview.',
     'The status update’s lists now run A to Z by name, with the areas mixed together; each item’s area still shows under its name. The name column reads just Dashboard.'
