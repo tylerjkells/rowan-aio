@@ -56,6 +56,26 @@ function numberedTranscript(segments: TranscriptSegment[], names: { me: string; 
     .join('\n')
 }
 
+/**
+ * Match a model-returned name against the invite roster, loosely: exact
+ * (case-insensitive) first, then by shared name parts ("beonca" or
+ * "Natalie C." finds the one attendee it fits). Returns the roster spelling,
+ * or null when the name matches no attendee — or more than one.
+ */
+function rosterMatch(name: string, roster: string[]): string | null {
+  const lower = name.trim().toLowerCase()
+  if (!lower) return null
+  const exact = roster.find((r) => r.toLowerCase() === lower)
+  if (exact) return exact
+  const tokens = lower.split(/\s+/).filter((t) => t.length > 1)
+  if (tokens.length === 0) return null
+  const hits = roster.filter((r) => {
+    const parts = r.toLowerCase().split(/\s+/)
+    return tokens.some((t) => parts.includes(t))
+  })
+  return hits.length === 1 ? hits[0] : null
+}
+
 const VOICE_SCHEMA = {
   type: 'object',
   properties: {
@@ -91,7 +111,10 @@ async function nameVoices(meeting: Meeting): Promise<Pick<Meeting, 'transcript' 
   const segments = meeting.transcript ?? []
   const voices: Record<string, VoiceMeta> = { ...(meeting.voices ?? {}) }
   const settings = getSettings()
-  const knownNames = [...new Set([...(meeting.attendees ?? []), ...settings.people])]
+  // with a calendar invite, its attendee list is the roster: the only names a
+  // voice may get. Meetings constantly mention people who aren't in the room.
+  const roster = [...new Set(meeting.attendees ?? [])]
+  const knownNames = roster.length > 0 ? roster : [...new Set(settings.people)]
   const lines = segments
     .map((s) => {
       const label =
@@ -113,8 +136,14 @@ async function nameVoices(meeting: Meeting): Promise<Pick<Meeting, 'transcript' 
       'Use conversational evidence: people address each other by name ("thanks, Priya"), introduce themselves, refer to their own work, and answer questions put to them by name. ' +
       'A voiceprint report says which voices match people heard in earlier meetings. A voice named by the app user, or recognized from their microphone, is certain. A strong voiceprint match is reliable unless the conversation clearly contradicts it. A weak match is only a hint. ' +
       'Lines labeled "Me" are the app user; a voice that is plainly the app user should be named "Me". ' +
-      (knownNames.length > 0 ? `Likely participants (use these exact spellings): ${knownNames.join(', ')}. ` : '') +
-      'Only give a real name when the evidence supports it; otherwise say "Unknown". Two voices can be the same person when the engine split one speaker in two.',
+      (roster.length > 0
+        ? `The calendar invite lists who is in this meeting: ${roster.join(', ')}. Every voice is one of these people (or the app user, "Me"). Any other name you hear is someone being talked about, not someone speaking — never use it for a voice. Use the invite's exact spellings. ` +
+          'If you cannot tell which attendee a voice is, say "Unknown". '
+        : (knownNames.length > 0
+            ? `Likely participants (use these exact spellings): ${knownNames.join(', ')}. `
+            : '') +
+          'Only give a real name when the evidence supports it; otherwise say "Unknown". ') +
+      'Two voices can be the same person when the engine split one speaker in two.',
     messages: [
       {
         role: 'user',
@@ -129,10 +158,17 @@ async function nameVoices(meeting: Meeting): Promise<Pick<Meeting, 'transcript' 
   for (const { voice, name } of parsed.voices) {
     const key = String(Math.round(voice) - 1)
     const meta = voices[key]
-    const clean = name.trim()
+    let clean = name.trim()
     // never overrule you or your microphone; "Unknown" leaves the placeholder
     if (!meta || meta.source === 'you' || meta.source === 'mic') continue
     if (!clean || /^unknown/i.test(clean)) continue
+    if (roster.length > 0 && clean.toLowerCase() !== 'me') {
+      // enforce the invite roster even if the model strays: a name that isn't
+      // an attendee leaves the voice's placeholder in place
+      const matched = rosterMatch(clean, roster)
+      if (!matched) continue
+      clean = matched
+    }
     voices[key] = { ...meta, name: clean.toLowerCase() === 'me' ? 'me' : clean, source: 'ai' }
   }
 
@@ -166,9 +202,10 @@ export async function identifySpeakers(
     me: meeting.speakerNames?.me ?? 'Me',
     them: meeting.speakerNames?.them ?? 'Them'
   }
-  const knownNames = [
-    ...new Set([...(meeting.attendees ?? []), ...settings.people])
-  ]
+  // with a calendar invite, its attendee list is the roster: the only names a
+  // speaker may get. Meetings constantly mention people who aren't in the room.
+  const roster = [...new Set(meeting.attendees ?? [])]
+  const knownNames = roster.length > 0 ? roster : [...new Set(settings.people)]
 
   const response = await aiChat({
     maxTokens: 8192,
@@ -179,10 +216,12 @@ export async function identifySpeakers(
       'Work from conversational context: people address each other by name, refer to their own work, answer questions directed at them. ' +
       `Lines already labeled "${names.me}" belong to the app user - output "Me" for those runs. ` +
       'Markers like «speaker changes after this line» come from acoustic turn detection and are strong hints for where one voice stops. ' +
-      (knownNames.length > 0
-        ? `Likely participants (use these exact spellings): ${knownNames.join(', ')}. `
-        : '') +
-      'Only use a real name when the context genuinely supports it; otherwise use "Speaker 1", "Speaker 2", numbering consistently for the same voice throughout. ' +
+      (roster.length > 0
+        ? `The calendar invite lists who is in this meeting: ${roster.join(', ')}. Every speaker is one of these people (or the app user, "Me"). Any other name you hear is someone being talked about, not someone speaking — never use it as a speaker. Use the invite's exact spellings. If you cannot tell which attendee is speaking, use "Speaker 1", "Speaker 2", numbering consistently for the same voice throughout. `
+        : (knownNames.length > 0
+            ? `Likely participants (use these exact spellings): ${knownNames.join(', ')}. `
+            : '') +
+          'Only use a real name when the context genuinely supports it; otherwise use "Speaker 1", "Speaker 2", numbering consistently for the same voice throughout. ') +
       'Return the complete turn map covering every segment from 0 to the end.',
     messages: [
       {
@@ -205,12 +244,34 @@ export async function identifySpeakers(
     .sort((a, b) => a.startSegment - b.startSegment)
   if (turns.length === 0) throw new Error('The model returned no speaker turns.')
 
+  // enforce the invite roster even if the model strays: a name that isn't an
+  // attendee becomes a numbered placeholder, the same one each time it recurs
+  let nextPlaceholder =
+    turns.reduce((max, t) => {
+      const m = /^speaker\s*(\d+)$/i.exec(t.speaker.trim())
+      return m ? Math.max(max, Number(m[1])) : max
+    }, 0) + 1
+  const placeholders = new Map<string, string>()
+  const applyRoster = (name: string): string => {
+    if (roster.length === 0 || /^speaker\s*\d+$/i.test(name)) return name
+    // a name the user set on the meeting themselves is as good as the invite
+    if (names.them !== 'Them' && name.toLowerCase() === names.them.toLowerCase()) return names.them
+    const matched = rosterMatch(name, roster)
+    if (matched) return matched
+    let placeholder = placeholders.get(name.toLowerCase())
+    if (!placeholder) {
+      placeholder = `Speaker ${nextPlaceholder++}`
+      placeholders.set(name.toLowerCase(), placeholder)
+    }
+    return placeholder
+  }
+
   const updated = segments.map((s) => ({ ...s }))
   for (let i = 0; i < turns.length; i++) {
     const from = turns[i].startSegment
     const to = i + 1 < turns.length ? turns[i + 1].startSegment : updated.length
     const raw = turns[i].speaker.trim()
-    const speaker = raw.toLowerCase() === 'me' || raw === names.me ? 'me' : raw
+    const speaker = raw.toLowerCase() === 'me' || raw === names.me ? 'me' : applyRoster(raw)
     for (let j = from; j < to && j < updated.length; j++) {
       updated[j].speaker = speaker
     }
