@@ -6,7 +6,7 @@ export interface ConfirmOptions {
   body?: string
   /** label for the confirming button, e.g. "Delete" */
   confirmLabel?: string
-  /** destructive actions get the accent-solid treatment */
+  /** destructive actions get the danger-solid treatment */
   danger?: boolean
 }
 
@@ -80,12 +80,38 @@ export function formatDuration(ms: number): string {
     : `${m}:${String(s).padStart(2, '0')}`
 }
 
+/** a running total, read as time spent rather than a clock: "48 min", "5 h 8 min" */
+export function formatTotal(ms: number): string {
+  const min = Math.round(ms / 60000)
+  const h = Math.floor(min / 60)
+  const m = min % 60
+  if (h === 0) return `${m} min`
+  return m === 0 ? `${h} h` : `${h} h ${m} min`
+}
+
 /** a dated, not-done action item whose due day has passed */
 export function isOverdue(item: { dueDate?: string; done?: boolean }): boolean {
   if (!item.dueDate || item.done) return false
   const now = new Date()
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
   return item.dueDate < today
+}
+
+function isoDay(offset = 0): string {
+  const d = new Date()
+  d.setDate(d.getDate() + offset)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/**
+ * How a due date should read: overdue (danger), due today or tomorrow
+ * (warn), or later (plain). Only the first two are colored, so color keeps
+ * meaning something.
+ */
+export function dueTone(item: { dueDate?: string | null; done?: boolean }): 'overdue' | 'soon' | '' {
+  if (!item.dueDate || item.done) return ''
+  if (item.dueDate < isoDay()) return 'overdue'
+  return item.dueDate <= isoDay(1) ? 'soon' : ''
 }
 
 export function formatWhen(iso: string): string {
@@ -286,7 +312,7 @@ export function OwnerEditor({
             {s}
           </button>
         ))}
-        {options.length === 0 && <span className="owner-opt-empty">New name — press Enter</span>}
+        {options.length === 0 && <span className="owner-opt-empty">New name (press Enter)</span>}
       </div>
     </span>
   )
@@ -369,7 +395,7 @@ export function DueEditor({
           : null
     return (
       <button
-        className={`due-btn ${overdue ? 'overdue' : ''} ${text ? '' : 'no-due'}`}
+        className={`due-btn ${overdue ? 'overdue' : dueTone({ dueDate })} ${text ? '' : 'no-due'}`}
         title={text ? 'Change due date' : 'Set a due date'}
         onClick={() => {
           cancelled.current = false
@@ -623,6 +649,175 @@ export function Avatar({
       aria-hidden={title ? undefined : true}
     >
       {initialsOf(name)}
+    </span>
+  )
+}
+
+/**
+ * A dialog over the page (the weekly digest, what's new): Escape or a click
+ * outside closes it, focus moves into it when it opens and goes back to
+ * where it was when it closes. Escape stops here, so the page under it
+ * doesn't act on the same key press.
+ */
+export function Overlay({
+  label,
+  onClose,
+  className = '',
+  children
+}: {
+  label: string
+  onClose: () => void
+  className?: string
+  children: React.ReactNode
+}): React.JSX.Element {
+  const boxRef = useRef<HTMLDivElement>(null)
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null
+    boxRef.current?.focus()
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      e.stopPropagation()
+      closeRef.current()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => {
+      window.removeEventListener('keydown', onKey, true)
+      before?.focus?.()
+    }
+  }, [])
+  return (
+    <div className="digest-overlay" onClick={onClose}>
+      <div
+        ref={boxRef}
+        tabIndex={-1}
+        className={`digest-box ${className}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {children}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * What every dropdown menu does while it is open: a click outside closes it;
+ * the first item takes focus; the arrow keys, Home and End move between
+ * items; Escape closes it and hands focus back to the button that opened it
+ * (and goes no further, so the page under it doesn't also act on Escape);
+ * Tab closes it and carries on.
+ */
+export function useMenu(
+  open: boolean,
+  close: () => void,
+  wrapRef: React.RefObject<HTMLElement | null>,
+  btnRef: React.RefObject<HTMLButtonElement | null>
+): void {
+  const closeRef = useRef(close)
+  closeRef.current = close
+  useEffect(() => {
+    if (!open) return
+    const items = (): HTMLButtonElement[] =>
+      Array.from(wrapRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [])
+    const onDown = (e: MouseEvent): void => {
+      if (!wrapRef.current?.contains(e.target as Node)) closeRef.current()
+    }
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
+        closeRef.current()
+        btnRef.current?.focus()
+        return
+      }
+      if (e.key === 'Tab') {
+        closeRef.current()
+        return
+      }
+      const list = items()
+      if (list.length === 0) return
+      const at = list.indexOf(document.activeElement as HTMLButtonElement)
+      let next = -1
+      if (e.key === 'ArrowDown') next = (at + 1) % list.length
+      else if (e.key === 'ArrowUp') next = at <= 0 ? list.length - 1 : at - 1
+      else if (e.key === 'Home') next = 0
+      else if (e.key === 'End') next = list.length - 1
+      if (next < 0) return
+      e.preventDefault()
+      list[next].focus()
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    // the first item takes focus, so the keyboard can carry on into the menu
+    items()[0]?.focus()
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open, wrapRef, btnRef])
+}
+
+export interface MenuItem {
+  label: string
+  onSelect: () => void
+  title?: string
+}
+
+/**
+ * A button that opens a short menu of less-used actions, so a toolbar keeps
+ * to one row. Closes on a pick, Escape (focus goes back to the button), or a
+ * click anywhere else.
+ */
+export function MenuButton({
+  label,
+  items,
+  align = 'right'
+}: {
+  label: string
+  items: MenuItem[]
+  /** which edge of the button the menu lines up with */
+  align?: 'left' | 'right'
+}): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  const wrapRef = useRef<HTMLSpanElement>(null)
+  const btnRef = useRef<HTMLButtonElement>(null)
+  useMenu(open, () => setOpen(false), wrapRef, btnRef)
+
+  return (
+    <span className="menu-btn" ref={wrapRef}>
+      <button
+        ref={btnRef}
+        className="btn"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {label}
+        <ChevronIcon />
+      </button>
+      {open && (
+        <div className={`split-menu ${align === 'right' ? 'align-right' : ''}`} role="menu">
+          {items.map((item) => (
+            <button
+              key={item.label}
+              className="split-menu-item"
+              role="menuitem"
+              title={item.title}
+              onClick={() => {
+                setOpen(false)
+                item.onSelect()
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
     </span>
   )
 }

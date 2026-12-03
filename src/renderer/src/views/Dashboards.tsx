@@ -473,7 +473,7 @@ export function DashboardsView(): React.JSX.Element {
         <div className="dash-body">
           {!active && (
             <div className="empty-state">
-              <h2>Keep your dashboards here</h2>
+              <h2>Dashboards</h2>
               <p>
                 Add a dashboard&apos;s address (Tableau, Power BI, Grafana, ClickUp, anything on the
                 web) and it opens right inside Rowan. A Tableau view shows on its own, without

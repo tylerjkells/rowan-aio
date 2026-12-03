@@ -186,7 +186,7 @@ export function MailCompose({
           {error && <p className="field-note error mailc-composer-note">{error}</p>}
           {queued && (
             <p className="field-note ok mailc-composer-note">
-              Filed. It becomes a draft in Outlook within about a minute — review and send it
+              Filed. It becomes a draft in Outlook within about a minute. Review and send it
               from there.
             </p>
           )}

@@ -30,7 +30,7 @@ const OPENAI_MODELS = [
   {
     id: 'gpt-5.1',
     title: 'GPT-5.1',
-    desc: 'OpenAI’s flagship — strong summaries at moderate cost.'
+    desc: 'OpenAI’s flagship: strong summaries at moderate cost.'
   },
   {
     id: 'gpt-5.1-mini',
@@ -53,7 +53,7 @@ const WHISPER_MODELS: { id: WhisperModel; title: string; desc: string }[] = [
 /** what each family is for; which version that is comes from the Models API */
 const CLAUDE_FAMILY_DESC: Record<ClaudeFamily, string> = {
   haiku:
-    'Recommended default: good summaries for pennies. On long meetings small details can slip — upgrade those from the Regenerate menu.',
+    'Recommended default: good summaries for pennies. On long meetings small details can slip; upgrade those from the Regenerate menu.',
   sonnet: 'Far more reliable on details, at a higher cost. Worth it when every meeting matters.',
   opus: 'Highest quality, highest cost.'
 }
@@ -524,7 +524,7 @@ function MailSignature({
         {saved
           ? 'Saved ✓'
           : settings.mailSignatureHtml
-            ? 'Edit it here like any text box — it saves when you click away.'
+            ? 'Edit it here like any text box. It saves when you click away.'
             : 'Nothing set, so drafts go out with just the reply.'}
       </p>
     </div>
@@ -725,7 +725,7 @@ export function SettingsView({
       setCuDraft('')
       setCuStatus({ ok: true, msg: `Connected as ${st.userName} · ${st.teamName}` })
     } else {
-      setCuStatus({ ok: false, msg: st.error ?? 'Could not connect — check the token.' })
+      setCuStatus({ ok: false, msg: st.error ?? 'Could not connect. Check the token.' })
     }
   }
 
@@ -740,7 +740,7 @@ export function SettingsView({
       setCalDraft('')
       setCalStatus({
         ok: true,
-        msg: `Connected — ${result.countThisWeek ?? 0} event${result.countThisWeek === 1 ? '' : 's'} in the next 7 days.`
+        msg: `Connected: ${result.countThisWeek ?? 0} event${result.countThisWeek === 1 ? '' : 's'} in the next 7 days.`
       })
     } else {
       setCalStatus({ ok: false, msg: result.error ?? 'Could not read that feed.' })
@@ -892,7 +892,7 @@ export function SettingsView({
             </button>
           </div>
           {settings.aiProvider === 'openai' && !settings.hasOpenaiKey && (
-            <p className="field-note error">ChatGPT is selected but has no key yet — add one below.</p>
+            <p className="field-note error">ChatGPT is selected but has no key yet. Add one below.</p>
           )}
 
           <div className="card-subhead">Claude API key</div>
@@ -962,7 +962,7 @@ export function SettingsView({
           {usage && (usage.thisMonth.calls > 0 || usage.lastMonth) && (
             <p className="opt-desc">
               {formatUsd(usage.thisMonth.costUsd)} in AI usage this month
-              {usage.lastMonth ? ` · ${formatUsd(usage.lastMonth.costUsd)} last month` : ''} —
+              {usage.lastMonth ? ` · ${formatUsd(usage.lastMonth.costUsd)} last month` : ''},
               estimated from token counts, tracked on this machine.
             </p>
           )}
@@ -1071,8 +1071,8 @@ export function SettingsView({
               }}
             />
             <p className="opt-desc">
-              Added to every summary from now on. For a one-off, use Regenerate summary ▾ → With
-              instructions on a meeting.
+              Added to every summary from now on. For a one-off, open the menu next to Regenerate
+              summary on a meeting and choose With instructions.
             </p>
           </div>
         </div>
@@ -1157,7 +1157,7 @@ export function SettingsView({
         <div className="settings-body">
           <SwitchRow
             title="Stop when the audio goes quiet"
-            desc="Nothing on your mic or from the call for a stretch — the meeting is over and the recorder is still running."
+            desc="Nothing on your mic or from the call for a stretch: the meeting is over and the recorder is still running."
             checked={settings.autoEndSilence}
             onToggle={async (v) =>
               onChange(await window.scribe.settings.update({ autoEndSilence: v }))
@@ -1177,7 +1177,7 @@ export function SettingsView({
             desc={
               settings.hasCalendar
                 ? 'Recordings started inside a calendar event stop once they run well past its end time.'
-                : 'Needs a connected calendar — the scheduled end comes from the event the recording started in.'
+                : 'Needs a connected calendar. The scheduled end comes from the event the recording started in.'
             }
             checked={settings.autoEndOverrun}
             onToggle={async (v) =>
@@ -1297,8 +1297,8 @@ export function SettingsView({
           {settings.hasCalendar && (
             <div className="cal-ignores">
               <p className="hint">
-                Hide events whose title contains any of these — planning blocks, lunch, focus
-                time. Hidden events disappear from Today, the calendar, briefs, recaps, and the
+                Hide events whose title contains any of these (planning blocks, lunch, focus
+                time). Hidden events disappear from Today, the calendar, briefs, recaps, and the
                 record nudge, and recordings never take their names. You can also hover an event
                 on Today and click Hide.
               </p>
@@ -1421,7 +1421,7 @@ export function SettingsView({
           <h2>Team directory</h2>
           <p className="hint">
             Offered when assigning action items. Assigning a new name or naming a speaker adds
-            people here automatically. The People page is the full directory — titles, contact
+            people here automatically. The People page is the full directory: titles, contact
             info, reporting lines, and CSV import live there.
           </p>
         </header>
@@ -1543,7 +1543,7 @@ export function SettingsView({
           <p className="hint">
             Connect the Claude Desktop app to your meeting library (read-only, via a local MCP
             server). Then Claude can answer questions about your meetings, build reports and
-            spreadsheets from them, or create tasks in tools like ClickUp — your data only goes
+            spreadsheets from them, or create tasks in tools like ClickUp. Your data only goes
             where you send it in a conversation. Order matters: quit Claude Desktop fully (tray →
             Quit), connect here, then start it.
           </p>
@@ -1572,7 +1572,7 @@ export function SettingsView({
                     setClaude(await window.scribe.claude.connect())
                     setClaudeNote({
                       ok: true,
-                      msg: 'Connected. Now start Claude Desktop — meetingscribe appears under Settings → Developer and in the chat tools menu.'
+                      msg: 'Connected. Now start Claude Desktop. It lists meetingscribe under Settings → Developer and in the chat tools menu.'
                     })
                   } catch (err) {
                     setClaudeNote({
@@ -1601,7 +1601,7 @@ export function SettingsView({
         <header className="settings-label">
           <h2>System</h2>
           <p className="hint">
-            Keep Rowan AIO on duty in the background — the record nudge and calendar only
+            Keep Rowan AIO on duty in the background. The record nudge and calendar only
             work while the app is running.
           </p>
         </header>
@@ -1638,7 +1638,7 @@ export function SettingsView({
             <>
               <SwitchRow
                 title="Follow a daily schedule"
-                desc="Only stay awake during working hours, pausing over the break — no need to remember to switch it off at the end of the day."
+                desc="Only stay awake during working hours, pausing over the break. No need to remember to switch it off at the end of the day."
                 checked={settings.keepAwakeScheduled}
                 onToggle={async (v) =>
                   onChange(await window.scribe.settings.update({ keepAwakeScheduled: v }))
@@ -1717,8 +1717,8 @@ export function SettingsView({
             New to this?{' '}
             <button className="link-btn" onClick={() => setGuideOpen(true)}>
               Follow the setup guide
-            </button>{' '}
-            — it walks through both Power Automate flows step by step, with every expression
+            </button>.{' '}
+            It walks through both Power Automate flows step by step, with every expression
             ready to copy.
           </p>
         </header>
@@ -1799,7 +1799,7 @@ export function SettingsView({
           <h2>Backup</h2>
           <p className="hint">
             The library lives in one folder on this PC. Back it up on demand, or pick a folder
-            (a synced one works well) for automatic weekly backups — the last 8 are kept.
+            (a synced one works well) for automatic weekly backups. The last 8 are kept.
           </p>
         </header>
         <div className="settings-body">
@@ -1837,7 +1837,7 @@ export function SettingsView({
           )}
           <SwitchRow
             title="Skip audio in backups"
-            desc="Transcripts, summaries, and notes only — archives stay small. Audio is the bulky part."
+            desc="Transcripts, summaries, and notes only, so archives stay small. Audio is the bulky part."
             checked={settings.backupSkipAudio}
             onToggle={async (v) =>
               onChange(await window.scribe.settings.update({ backupSkipAudio: v }))
@@ -1867,7 +1867,7 @@ export function SettingsView({
             </p>
           ) : (
             <p className="opt-desc">
-              Audio is recorded, transcribed, and stored only on this PC — recordings never leave
+              Audio is recorded, transcribed, and stored only on this PC. Recordings never leave
               it. Exactly two things ever go over the network: transcript text sent to
               Anthropic&apos;s Claude API when you summarize or ask questions (not used to train
               models under Anthropic&apos;s commercial terms), and read-only fetches of your
@@ -1909,7 +1909,7 @@ export function SettingsView({
                   if (r.status === 'downloading') {
                     setUpdateNote({
                       ok: true,
-                      msg: `Version ${r.version} is downloading — the restart button appears here (and in the sidebar) when it's ready.`
+                      msg: `Version ${r.version} is downloading. The restart button appears here (and in the sidebar) when it's ready.`
                     })
                   } else if (r.status === 'current') {
                     setUpdateNote({ ok: true, msg: 'You are on the latest version.' })

@@ -19,7 +19,19 @@ import { Readable } from 'stream'
 import { pipeline } from 'stream/promises'
 import { getSettings } from './settings'
 import { hasActiveRecording, meetingDir, meetingsRoot, pcmToWav, readMeeting } from './store'
+import {
+  assignVoices,
+  distance,
+  isPlaceholder,
+  joinPartVoices,
+  micVoice,
+  normalize,
+  type MeetingPrints,
+  type VoiceResult
+} from './voicejoin'
 import type { Meeting, TranscriptSegment, VoiceEngineStatus, VoiceMeta } from '../shared/types'
+
+export type { VoiceResult } from './voicejoin'
 
 // ---------------------------------------------------------------------------
 // Voice identification. After a meeting is transcribed, a local engine works
@@ -231,13 +243,6 @@ export async function setupVoiceEngine(
 
 // ---- running the engine ----
 
-export interface VoiceResult {
-  durationSec: number
-  model: string
-  segments: { start: number; end: number; voice: number }[]
-  voices: { voice: number; seconds: number; cleanSeconds: number; embedding: number[] | null }[]
-}
-
 /** keep the installed worker in step with the one bundled in this build */
 function installWorker(): void {
   const bundled = join(app.getAppPath(), 'out', 'voice', 'worker.cjs')
@@ -360,11 +365,6 @@ function runEngineNow(wav: string, onProgress: (percent: number) => void): Promi
 // Each meeting keeps its voices' prints in voices.json. The named ones also
 // go into one small library file (voiceprints.json) that matching reads.
 
-interface MeetingPrints {
-  model: string
-  voices: VoiceResult['voices']
-}
-
 interface PrintEntry {
   meetingId: string
   voice: number
@@ -422,23 +422,6 @@ function personKey(name: string): string {
   if (key === 'me') return 'me'
   const aliases = getSettings().personAliases
   return (aliases[key] ?? name).trim().toLowerCase()
-}
-
-function isPlaceholder(name: string | undefined): boolean {
-  return !name || /^speaker \d+$/i.test(name.trim())
-}
-
-function normalize(v: ArrayLike<number>): number[] {
-  let s = 0
-  for (let i = 0; i < v.length; i++) s += v[i] * v[i]
-  const n = Math.sqrt(s) || 1
-  return Array.from(v, (x) => x / n)
-}
-
-function distance(a: number[], b: number[]): number {
-  let dot = 0
-  for (let i = 0; i < a.length; i++) dot += a[i] * b[i]
-  return 1 - dot
 }
 
 /**
@@ -529,10 +512,6 @@ export function forgetVoiceprints(): void {
 
 // ---- applying a run to a meeting ----
 
-function overlapMs(a0: number, a1: number, b0: number, b1: number): number {
-  return Math.max(0, Math.min(a1, b1) - Math.max(a0, b0))
-}
-
 /**
  * Put a run's voices onto a transcript: each line goes to the voice that
  * talks most over it; your own voice is the one on your microphone (calls)
@@ -546,36 +525,10 @@ export function applyVoices(
   result: VoiceResult
 ): Pick<Meeting, 'transcript' | 'voices'> {
   const transcript: TranscriptSegment[] = (meeting.transcript ?? []).map((s) => ({ ...s }))
-  const diar = result.segments.map((s) => ({ from: s.start * 1000, to: s.end * 1000, voice: s.voice }))
-
-  for (const seg of transcript) {
-    const totals = new Map<number, number>()
-    for (const d of diar) {
-      const o = overlapMs(seg.from, seg.to, d.from, d.to)
-      if (o > 0) totals.set(d.voice, (totals.get(d.voice) ?? 0) + o)
-    }
-    let voice: number | undefined
-    let best = 0
-    for (const [v, ms] of totals) {
-      if (ms > best) {
-        best = ms
-        voice = v
-      }
-    }
-    if (voice === undefined) {
-      // a line the engine heard no speech in: borrow the nearest voice within a breath
-      let nearest = 1500
-      for (const d of diar) {
-        const gap = d.to < seg.from ? seg.from - d.to : d.from > seg.to ? d.from - seg.to : 0
-        if (gap < nearest) {
-          nearest = gap
-          voice = d.voice
-        }
-      }
-    }
-    if (voice === undefined) delete seg.voice
-    else seg.voice = voice
-  }
+  assignVoices(
+    transcript,
+    result.segments.map((s) => ({ from: s.start * 1000, to: s.end * 1000, voice: s.voice }))
+  )
 
   const voices: Record<string, VoiceMeta> = {}
   const printOf = (v: number): VoiceResult['voices'][number] | undefined =>
@@ -598,24 +551,7 @@ export function applyVoices(
   }
 
   // on a call, your microphone says which voice is yours
-  let mine: number | null = null
-  if (meeting.mode === 'virtual') {
-    let bestShare = 0.6
-    for (const v of result.voices) {
-      let me = 0
-      let all = 0
-      for (const seg of transcript) {
-        if (seg.voice !== v.voice) continue
-        const ms = seg.to - seg.from
-        all += ms
-        if (seg.speaker === 'me') me += ms
-      }
-      if (all > 0 && me / all > bestShare) {
-        bestShare = me / all
-        mine = v.voice
-      }
-    }
-  }
+  const mine = meeting.mode === 'virtual' ? micVoice(transcript, result.voices.map((v) => v.voice)) : null
 
   // a voice that owns no line (a cough, a blip of crosstalk) gets no label,
   // so the placeholders shown run Speaker 1, 2, 3 without gaps
@@ -660,6 +596,27 @@ export function saveVoiceRun(meeting: Meeting, result: VoiceResult): Pick<Meetin
   const patch = applyVoices(meeting, result)
   writeFileSync(printsPath(meeting.id), JSON.stringify({ model: result.model, voices: result.voices }))
   return patch
+}
+
+/**
+ * Save an engine run on a resumed part's audio: its voices join the
+ * meeting's (see joinPartVoices) and label the part's lines, from offsetMs
+ * on. Returns what to write back to the meeting.
+ */
+export function saveVoicePart(
+  meeting: Meeting,
+  result: VoiceResult,
+  offsetMs: number
+): Pick<Meeting, 'transcript' | 'voices'> {
+  const { transcript, voices, prints } = joinPartVoices(
+    meeting,
+    readPrints(meeting.id),
+    result,
+    offsetMs,
+    (v) => (v.embedding && v.cleanSeconds >= MIN_PRINT_SEC ? matchVoice(v.embedding, meeting.id) : null)
+  )
+  writeFileSync(printsPath(meeting.id), JSON.stringify(prints))
+  return { transcript, voices }
 }
 
 /**

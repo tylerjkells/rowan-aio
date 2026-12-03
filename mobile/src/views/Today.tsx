@@ -3,7 +3,7 @@ import type { PlanItem } from '../../../src/shared/types'
 import { useApp } from '../App'
 import { listMeetings, loadPlanner, onList, openActions, peek, type MeetingRow, type OpenAction } from '../data'
 import { pending, type PendingRecording } from '../recorder'
-import { ChevronIcon, MicIcon, Problem, Stale, dayLabel, dueLabel, duration, localDay, stageNote, timeOf } from '../ui'
+import { ChevronIcon, MicIcon, Problem, Stale, dayLabel, dueLabel, duration, localDay, planDueLabel, stageNote, timeOf } from '../ui'
 
 function greeting(name: string): string {
   const h = new Date().getHours()
@@ -168,7 +168,7 @@ export function TodayView(): React.JSX.Element {
                 <span className="row-main">
                   <span className="row-title">{p.title}</span>
                   {(p.requester || p.due) && (
-                    <span className="row-sub">{[p.requester && `for ${p.requester}`, p.due && `due ${p.due}`].filter(Boolean).join(' · ')}</span>
+                    <span className="row-sub">{[p.requester && `for ${p.requester}`, planDueLabel(p.due)].filter(Boolean).join(' · ')}</span>
                   )}
                 </span>
               </button>

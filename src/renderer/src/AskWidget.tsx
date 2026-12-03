@@ -172,8 +172,8 @@ export function AskWidget({
               <div className="askw-empty">
                 <p className="today-quiet">
                   {inMeeting
-                    ? 'Ask anything about this meeting — grounded in its transcript.'
-                    : 'Ask across your meetings, people, links, brand colors, tasks, tickets, and the status update — meeting answers come with cited sources.'}
+                    ? 'Ask anything about this meeting, grounded in its transcript.'
+                    : 'Ask across your meetings, people, links, brand colors, tasks, tickets, and the status update. Meeting answers come with cited sources.'}
                 </p>
                 {!inMeeting && (
                   <div className="ask-examples">

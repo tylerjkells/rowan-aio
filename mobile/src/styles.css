@@ -123,7 +123,7 @@ section {
 }
 
 .section-title.overdue {
-  color: var(--danger);
+  color: var(--danger-strong);
 }
 
 .overdue-banner {
@@ -135,7 +135,7 @@ section {
   padding: 10px 12px 10px 14px;
   border-radius: 10px;
   background: var(--danger-tint);
-  color: var(--danger);
+  color: var(--danger-strong);
   font-size: 15px;
   font-weight: 600;
   transition: opacity 100ms ease-out;
@@ -234,7 +234,7 @@ button.row:active,
 }
 
 .row-sub.overdue {
-  color: var(--danger);
+  color: var(--danger-strong);
 }
 
 .row-note {
@@ -262,8 +262,15 @@ button.row:active,
   background: var(--accent-tint);
 }
 
-.row-note.error {
-  color: var(--accent-strong);
+/* as on the desktop: a finished transcript is no alarm, a failure is red */
+.row-note.quiet,
+.stage-note.quiet {
+  color: var(--ink-soft);
+}
+
+.row-note.error,
+.stage-note.error {
+  color: var(--danger-strong);
 }
 
 .row-tldr {
@@ -372,6 +379,23 @@ button.row:active,
 
 .link:active {
   opacity: 0.6;
+}
+
+/* text buttons and pills stay small to the eye but tap like 44px targets */
+.link,
+.track {
+  position: relative;
+}
+
+.link::after,
+.track::after {
+  content: '';
+  position: absolute;
+  inset: -12px -12px;
+}
+
+.track::after {
+  inset: -6px -4px;
 }
 
 .link.danger {
@@ -1184,7 +1208,7 @@ textarea::placeholder {
 }
 
 .account-note.bad {
-  color: var(--danger);
+  color: var(--danger-strong);
 }
 
 .signin .link {
@@ -1306,6 +1330,11 @@ textarea::placeholder {
   color: var(--accent-strong);
 }
 
+.flag.warn {
+  background: color-mix(in oklch, var(--warn) 16%, transparent);
+  color: var(--warn);
+}
+
 .entry-head .flag {
   margin-left: 6px;
 }
@@ -1376,7 +1405,7 @@ a.row:active {
 
 .danger-row {
   justify-content: center;
-  color: var(--danger);
+  color: var(--danger-strong);
   font-weight: 500;
 }
 

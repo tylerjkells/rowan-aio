@@ -10,7 +10,7 @@ import type {
   MeetingListItem,
   PlanItem
 } from '../../../shared/types'
-import { ChevronIcon, formatDuration, formatWhen, isOverdue, MicIcon, StageBadge } from '../ui'
+import { ChevronIcon, dueTone, formatDuration, formatWhen, MicIcon, StageBadge } from '../ui'
 import { ClickupCompleteDialog } from '../ClickupComplete'
 import { PrepBody, PrepDialog } from '../PrepDialog'
 import { MorningBrief } from '../MorningBrief'
@@ -104,7 +104,7 @@ function BriefPanel({
       </button>
       {brief.related && brief.filterWords && (
         <span className="brief-filternote">
-          Only points mentioning {brief.filterWords.map((w) => `“${w}”`).join(', ')} — open the
+          Only points mentioning {brief.filterWords.map((w) => `“${w}”`).join(', ')}. Open the
           meeting for everything.
         </span>
       )}
@@ -325,7 +325,7 @@ export function TodayView({
 
   return (
     <>
-      <div className="page-head">
+      <div className="page-head today-head">
         <h1>Today</h1>
         <div className="page-head-tools">
           <button className="btn btn-ghost" onClick={onDigest}>
@@ -480,7 +480,7 @@ export function TodayView({
                       <button
                         className="sched-hide"
                         onClick={() => hideEvent(ev.title)}
-                        title={`Hide “${ev.title}” everywhere in Rowan — undo in Settings → Calendar`}
+                        title={`Hide “${ev.title}” everywhere in Rowan (undo in Settings → Calendar)`}
                         aria-label={`Hide "${ev.title}" from Rowan`}
                       >
                         Hide
@@ -549,7 +549,7 @@ export function TodayView({
                       <span className="rollup-task">{item.task}</span>
                       <span className="rollup-meta">
                         {item.due && (
-                          <span className={`action-due ${isOverdue(item) ? 'overdue' : ''}`}>
+                          <span className={`action-due ${dueTone(item)}`}>
                             {item.due}
                           </span>
                         )}
@@ -592,7 +592,7 @@ export function TodayView({
                       </button>
                       <span className="rollup-meta">
                         {item.due && (overdue || dueToday) && (
-                          <span className={`action-due ${overdue ? 'overdue' : ''}`}>
+                          <span className={`action-due ${overdue ? 'overdue' : 'soon'}`}>
                             {dueToday
                               ? 'Today'
                               : new Date(`${item.due}T12:00:00`).toLocaleDateString(undefined, {
@@ -640,7 +640,7 @@ export function TodayView({
                     </a>
                     <span className="rollup-meta">
                       {t.dueDate && (
-                        <span className={`action-due ${t.dueDate < new Date().toISOString().slice(0, 10) ? 'overdue' : ''}`}>
+                        <span className={`action-due ${dueTone({ dueDate: t.dueDate })}`}>
                           {new Date(`${t.dueDate}T12:00:00`).toLocaleDateString(undefined, {
                             month: 'short',
                             day: 'numeric'

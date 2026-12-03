@@ -42,7 +42,7 @@ export async function runBackup(destZip: string, skipAudio: boolean): Promise<Ba
     existsSync(join(userData, t))
   )
   if (!targets.includes('meetings')) {
-    throw new Error('Nothing to back up yet — the library is empty.')
+    throw new Error('Nothing to back up yet: the library is empty.')
   }
 
   const args = ['-a', '-c', '-f', destZip, '-C', userData]

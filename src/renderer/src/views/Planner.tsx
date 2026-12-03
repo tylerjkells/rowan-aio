@@ -436,7 +436,7 @@ export function PlannerView({ openId }: { openId?: string }): React.JSX.Element 
   const railCount = (n: number): React.ReactNode => <span className="cuc-rail-n">{n}</span>
   const rail = (
     <aside className="cuc-rail">
-      <button className="btn btn-primary cuc-new" onClick={() => setAdding(true)} title="New work (n)">
+      <button className="btn cuc-new" onClick={() => setAdding(true)} title="New work (n)">
         <span aria-hidden="true">+</span> New work
       </button>
       <nav className="cuc-rail-group" aria-label="Views">
@@ -672,7 +672,7 @@ export function PlannerView({ openId }: { openId?: string }): React.JSX.Element 
     if (activeView === 'due') {
       const sorted = [...listItems].sort((a, b) => a.due.localeCompare(b.due) || byStatusThenOrder(a, b))
       return [
-        { key: 'overdue', label: 'Overdue', color: 'var(--accent-strong)', items: sorted.filter((i) => i.due < today) },
+        { key: 'overdue', label: 'Overdue', color: 'var(--danger-strong)', items: sorted.filter((i) => i.due < today) },
         { key: 'today', label: 'Today', color: 'var(--accent)', items: sorted.filter((i) => i.due === today) },
         { key: 'week', label: 'This week', color: 'var(--ink-soft)', items: sorted.filter((i) => i.due > today) }
       ].filter((g) => g.items.length > 0)

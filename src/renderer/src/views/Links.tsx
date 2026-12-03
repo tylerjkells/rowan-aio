@@ -178,7 +178,7 @@ function LinkEditDialog({
               className="btn btn-ghost"
               onClick={captureThumb}
               disabled={capturing}
-              title="Screenshot the page itself. Pages behind a login will capture the login screen — use Choose image for those."
+              title="Screenshot the page itself. Pages behind a login will capture the login screen. Use Choose image for those."
             >
               {capturing ? 'Capturing…' : 'Auto-capture'}
             </button>
@@ -276,7 +276,7 @@ export function LinksView(): React.JSX.Element {
         <div className="empty-state">
           <h2>No links yet</h2>
           <p>
-            Collect your work links here — dashboards, data centers, tools — organized by category,
+            Collect your work links here (dashboards, data centers, tools), organized by category,
             with your favorites pinned on top and on Today.
           </p>
           <button className="btn btn-primary" onClick={() => setEditing('new')}>

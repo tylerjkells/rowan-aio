@@ -22,6 +22,7 @@ import { channel } from './channel'
 import {
   appendPcm,
   appendRetranscribePcm,
+  appendWebmChunk,
   beginRecording,
   beginRetranscribe,
   cancelRecording,
@@ -35,11 +36,15 @@ import {
   listMeetings,
   meetingDir,
   meetingsRoot,
+  pendingParts,
   readMeeting,
   readStashedNotes,
   recoverOrphanedRecordings,
+  resumeCheck,
+  resumeRecording,
   stashNotes,
-  writeMeeting
+  writeMeeting,
+  type RecoveredRecording
 } from './store'
 import {
   assignTagColors,
@@ -158,6 +163,7 @@ import {
 import {
   startRecordNudge,
   notifyAutoEnd,
+  notifyRecovered,
   dismissNotifications,
   onRecordingStarted,
   listenForToastClicks
@@ -252,6 +258,7 @@ import type {
   MeetingSummary,
   PersonDetails,
   RecordingMode,
+  RecoveredOffer,
   StatusUpdateData,
   TagInfo,
   TicketNote,
@@ -266,6 +273,27 @@ const WINDOW_BG: Record<string, string> = {
   paper: '#f8f6f3',
   notion: '#ffffff',
   ios: '#f2f2f7'
+}
+
+/** a recording rescued at startup is offered to resume if it was cut off this recently */
+const RECOVERED_OFFER_MS = 3 * 60 * 60 * 1000
+/** the startup rescue of recordings a crash left behind */
+let recovery: Promise<unknown> = Promise.resolve()
+/** rescued recordings the window has yet to offer to resume */
+let recoveredOffers: RecoveredOffer[] = []
+
+/**
+ * A recording made during a calendar event inherits its title (the
+ * summarizer keeps non-default titles, so this survives auto-titling) and
+ * its invitees. A name typed while recording wins over the event's.
+ */
+async function applyCalendarEvent(meeting: Meeting): Promise<void> {
+  const event = await findLiveEvent(meeting.createdAt)
+  if (!event) return
+  if (!hasUserTitle(meeting)) meeting.title = event.title
+  const invited = await inviteesOf(event)
+  if (invited.names.length > 0) meeting.attendees = invited.names
+  writeMeeting(meeting)
 }
 
 /**
@@ -515,10 +543,24 @@ app.whenReady().then(() => {
   patchLegacyAudioDurations().catch(() => 0)
 
   // Salvage recordings orphaned by a crash, then resume interrupted processing
-  recoverOrphanedRecordings()
-    .catch(() => [])
-    .then(() => {
+  recovery = recoverOrphanedRecordings()
+    .catch((): RecoveredRecording[] => [])
+    .then(async (recovered) => {
+      for (const r of recovered) {
+        // a rescued new recording takes its calendar event's name, as a stopped one does
+        if (!r.part) await applyCalendarEvent(r.meeting).catch(() => {})
+      }
+      // one cut off just now may be a meeting still going: offer to carry on
+      const offers = recovered
+        .filter((r) => Date.now() - r.endedAt < RECOVERED_OFFER_MS)
+        .map((r) => ({ id: r.meeting.id, title: readMeeting(r.meeting.id)?.title ?? r.meeting.title, endedAt: r.endedAt }))
+        .sort((a, b) => b.endedAt - a.endedAt)
+      recoveredOffers = offers
+      if (offers.length > 0) notifyRecovered(offers[0].title)
+
       for (const m of listMeetings()) {
+        // a recording resumed and stopped, its part not yet appended
+        const parts = pendingParts(m.id).length > 0
         if (m.stage === 'identifying') {
           // a voice run on a finished meeting was cut off: put it back as it
           // was rather than rerun the pipeline (which would rewrite the summary)
@@ -526,10 +568,11 @@ app.whenReady().then(() => {
           rmSync(join(meetingDir(m.id), 'voice-input.wav'), { force: true })
           if (full?.summary) {
             writeMeeting({ ...full, stage: 'ready', progress: undefined })
-            continue
+            if (!parts) continue
           }
         }
         if (
+          parts ||
           m.stage === 'recorded' ||
           m.stage === 'transcribing' ||
           m.stage === 'identifying' ||
@@ -696,6 +739,24 @@ function registerIpc(): void {
   ipcMain.on('rec:pcm', (_e, id: string, chunk: ArrayBuffer) => {
     appendPcm(id, Buffer.from(chunk))
   })
+  ipcMain.on('rec:webm', (_e, id: string, chunk: ArrayBuffer) => {
+    appendWebmChunk(id, Buffer.from(chunk))
+  })
+  // carrying on a meeting that stopped (auto-stopped by mistake, or cut off by a crash)
+  ipcMain.handle('rec:canResume', (_e, id: string) => resumeCheck(String(id)))
+  ipcMain.handle('rec:resume', (_e, id: string) => {
+    const started = resumeRecording(String(id))
+    onRecordingStarted()
+    refreshTrayFeed().catch(() => {})
+    return started
+  })
+  // recordings rescued at startup that may be meetings still going (asked once)
+  ipcMain.handle('rec:recovered', async () => {
+    await recovery
+    const offers = recoveredOffers.filter((o) => Date.now() - o.endedAt < RECOVERED_OFFER_MS)
+    recoveredOffers = []
+    return offers
+  })
   ipcMain.handle(
     'rec:finish',
     async (
@@ -706,25 +767,21 @@ function registerIpc(): void {
       energy: EnergySample[] | null,
       autoEnd: AutoEndReason | null
     ) => {
+      // a resumed meeting already exists: no new name or invitees for it
+      const resumed = readMeeting(id) !== null
       const meeting = await finishRecording(id, Buffer.from(webm), durationMs, energy)
-      // recording made during a calendar event inherits its title (the
-      // summarizer keeps non-default titles, so this survives auto-titling)
-      try {
-        const event = await findLiveEvent(meeting.createdAt)
-        if (event) {
-          // a name typed while recording wins over the event's
-          if (!hasUserTitle(meeting)) meeting.title = event.title
-          const invited = await inviteesOf(event)
-          if (invited.names.length > 0) meeting.attendees = invited.names
-          writeMeeting(meeting)
+      if (!resumed) {
+        try {
+          await applyCalendarEvent(meeting)
+        } catch {
+          // calendar unreachable: keep the default title
         }
-      } catch {
-        // calendar unreachable: keep the default title
       }
       if (autoEnd) notifyAutoEnd(meeting.title, autoEnd)
       refreshTrayFeed().catch(() => {})
-      // fire-and-forget: transcribe + summarize in the background
-      processMeeting(id)
+      // fire-and-forget: transcribe + summarize in the background (a resumed
+      // part waits its turn if the meeting is still processing)
+      processMeeting(id, { queue: true })
       return meeting
     }
   )

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useApp } from '../App'
 import { listMeetings, peek, type MeetingRow } from '../data'
-import { ChevronIcon, Problem, Stale, dayLabel, duration, stageNote, timeOf } from '../ui'
+import { ChevronIcon, Problem, Stale, dayLabel, duration, stageNote, stageTone, timeOf } from '../ui'
 
 export function MeetingsView({ selected }: { selected: string | null }): React.JSX.Element {
   const { hub, go, fail, tick } = useApp()
@@ -77,7 +77,7 @@ export function MeetingsView({ selected }: { selected: string | null }): React.J
                     <span className="row-main">
                       <span className="row-title clamp-2">{m.title}</span>
                       <span className="row-sub">{[timeOf(m.createdAt), duration(m.durationMs), m.source === 'phone' ? 'from phone' : ''].filter(Boolean).join(' · ')}</span>
-                      {note ? <span className="row-note">{note}</span> : m.tldr && <span className="row-tldr">{m.tldr}</span>}
+                      {note ? <span className={`row-note ${stageTone(m.stage)}`}>{note}</span> : m.tldr && <span className="row-tldr">{m.tldr}</span>}
                     </span>
                     <ChevronIcon size={18} />
                   </button>

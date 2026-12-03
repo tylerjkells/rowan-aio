@@ -3,6 +3,7 @@ import type { Ticket, TicketNote, TicketPlan } from '../../../src/shared/types'
 import { useApp } from '../App'
 import { TICKET_PLANS, loadTickets, peek, setTicketNote, type TicketFile } from '../data'
 import { REPORTS, reportName } from './Reports'
+import { person } from '../../../src/shared/teamStats'
 import { BackIcon, ChevronIcon, Problem, Stale, dayInSentence, dayLabel, timeOf } from '../ui'
 
 const SN = 'https://support.rowan.edu'
@@ -83,7 +84,7 @@ export function TicketsView({ selected }: { selected: string | null }): React.JS
     const words = query.toLowerCase().split(/\s+/).filter(Boolean)
     const all = Object.values(file.tickets)
       .filter((t) => (closed ? t.closed || CLOSED.test(t.state) : !(t.closed || CLOSED.test(t.state))))
-      .filter((t) => words.every((w) => `${t.number} ${t.title} ${t.caller} ${t.type ?? ''}`.toLowerCase().includes(w)))
+      .filter((t) => words.every((w) => `${t.number} ${t.title} ${t.caller} ${person(t.caller)} ${t.type ?? ''}`.toLowerCase().includes(w)))
       .sort((a, b) => (closed ? (b.closedAt || b.updatedAt).localeCompare(a.closedAt || a.updatedAt) : b.updatedAt.localeCompare(a.updatedAt)))
     if (closed) return [{ label: 'Closed', items: all.slice(0, 60) }]
     return GROUPS.map((g) => ({ label: g.label, items: all.filter((t) => (file.notes[t.number]?.plan ?? '') === g.plan) })).filter((g) => g.items.length)
@@ -142,12 +143,12 @@ export function TicketsView({ selected }: { selected: string | null }): React.JS
                   <button key={t.number} className={`row meeting-row ${selected === t.number ? 'selected' : ''}`} onClick={() => go(`/ticket/${encodeURIComponent(t.number)}`)}>
                     <span className="row-main">
                       <span className="row-title clamp-2">{t.title}</span>
-                      <span className="row-sub">{[t.number, t.caller, t.state].filter(Boolean).join(' · ')}</span>
+                      <span className="row-sub">{[t.number, t.caller && person(t.caller), t.state].filter(Boolean).join(' · ')}</span>
                       {note?.next ? <span className="row-tldr">Next: {note.next}</span> : null}
                       {!closed && f.length > 0 && (
                         <span className="flags">
                           {f.map((x) => (
-                            <span key={x} className={`flag ${x === 'They replied' ? 'hot' : ''}`}>
+                            <span key={x} className={`flag ${x === 'No reply yet' ? 'hot' : x === 'They replied' ? 'warn' : ''}`}>
                               {x}
                             </span>
                           ))}
@@ -215,7 +216,7 @@ export function TicketView({ number, embedded = false }: { number: string; embed
             <h1 className="title">{t.title}</h1>
             <p className="meta">{[t.number, t.state, t.type].filter(Boolean).join(' · ')}</p>
             <p className="meta">
-              {t.caller} · opened {dayInSentence(t.openedAt)} · updated {dayInSentence(t.updatedAt)}
+              {person(t.caller)} · opened {dayInSentence(t.openedAt)} · updated {dayInSentence(t.updatedAt)}
             </p>
             {t.sysId && (
               <a className="link inline" href={ticketUrl(t)} target="_blank" rel="noopener noreferrer">
@@ -290,7 +291,7 @@ export function TicketView({ number, embedded = false }: { number: string; embed
                 {t.thread.map((e, i) => (
                   <div key={i} className={`entry ${isMe(e.who, file?.me ?? null) ? 'mine' : ''}`}>
                     <p className="entry-head">
-                      <b>{e.who}</b> · {dayLabel(e.at)} {timeOf(e.at)}
+                      <b>{person(e.who)}</b> · {dayLabel(e.at)} {timeOf(e.at)}
                       {e.kind === 'worknote' && <span className="flag">Work note</span>}
                     </p>
                     <p className="entry-text">{e.text}</p>

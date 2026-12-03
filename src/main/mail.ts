@@ -453,7 +453,7 @@ export function mailStatus(): MailStatus {
       folder: root,
       count: 0,
       newestAt: null,
-      error: 'No "in" folder yet — it appears once the Power Automate flow files its first message.'
+      error: 'No "in" folder yet. It appears once the Power Automate flow files its first message.'
     }
   }
   const messages = readMailbox()

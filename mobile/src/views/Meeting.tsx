@@ -4,7 +4,7 @@ import type { Meeting } from '../../../src/shared/types'
 import { useApp } from '../App'
 import { loadMeeting, peek, renameMeeting, setActionDone, setActionTracked, setNotes } from '../data'
 import { RecordingPlayer } from './RecordingPlayer'
-import { BackIcon, Check, Problem, Stale, clock, dayLabel, dueLabel, duration, stageNote, timeOf } from '../ui'
+import { BackIcon, Check, Problem, Stale, clock, dayLabel, dueLabel, duration, stageNote, stageTone, timeOf } from '../ui'
 
 function speakerOf(m: Meeting, s: string | undefined): string {
   if (!s) return ''
@@ -155,7 +155,7 @@ export function MeetingView({ id, embedded = false }: { id: string; embedded?: b
             <p className="meta">
               {[dayLabel(meeting.createdAt), timeOf(meeting.createdAt), duration(meeting.durationMs), meeting.source === 'phone' ? 'recorded on phone' : ''].filter(Boolean).join(' · ')}
             </p>
-            {note && <p className="stage-note">{note}</p>}
+            {note && <p className={`stage-note ${stageTone(meeting.stage)}`}>{note}</p>}
             {meeting.stage === 'error' && meeting.error && <p className="problem">{meeting.error}</p>}
           </header>
 

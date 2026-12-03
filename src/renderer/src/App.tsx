@@ -9,7 +9,8 @@ import type {
   RecordingMode
 } from '../../shared/types'
 import { NAV_TABS } from '../../shared/tabs'
-import type { RecorderHandles } from './recorder'
+import { startRecording, type RecorderHandles } from './recorder'
+import { ResumeOffer, RESUME_OFFER_MS, type ResumeOfferInfo } from './ResumeOffer'
 import { retranscribeMeeting } from './retranscribe'
 import { LibraryView } from './views/Library'
 import { RecordView } from './views/Record'
@@ -120,6 +121,9 @@ export default function App(): React.JSX.Element {
   // auto-end watchdog while the user is on some other page
   const [finishing, setFinishing] = useState(false)
   const [stopError, setStopError] = useState<string | null>(null)
+  // a recording that stopped without being asked to (auto-end, or a crash),
+  // offered back for a while in case the meeting is still going
+  const [resumeOffer, setResumeOffer] = useState<ResumeOfferInfo | null>(null)
   // the Dashboards tab stays mounted once opened, so its pages (and their
   // sign-ins) do not reload every time you come back to it
   const [dashboardsSeen, setDashboardsSeen] = useState(false)
@@ -275,6 +279,40 @@ export default function App(): React.JSX.Element {
 
   const openMeeting = (id: string, at?: number): void => setView({ name: 'meeting', id, at })
 
+  // a recording cut off by a crash or power cut was rescued at startup
+  useEffect(() => {
+    window.scribe.rec
+      .recovered()
+      .then((offers) => {
+        const last = offers[0]
+        if (last) {
+          setResumeOffer({ id: last.id, title: last.title, reason: 'crash', until: Date.now() + RESUME_OFFER_MS })
+        }
+      })
+      .catch(() => {})
+  }, [])
+
+  const dismissResumeOffer = useCallback(() => setResumeOffer(null), [])
+
+  /**
+   * Carry on recording a meeting that stopped: the new audio and transcript
+   * go on the end of it. Rejects with a reason to show when it can't.
+   */
+  const resumeRecording = useCallback(
+    async (id: string): Promise<void> => {
+      if (rec || finishing) throw new Error('Stop the current recording first.')
+      const check = await window.scribe.rec.canResume(id)
+      if (!check.ok) throw new Error(check.reason)
+      const handles = await startRecording(check.mode, { id, title: check.title })
+      setRec(handles)
+      setPaused(false)
+      setStopError(null)
+      setResumeOffer(null)
+      setView({ name: 'record' })
+    },
+    [rec, finishing]
+  )
+
   /** the one way a recording ends: by the stop button or by the auto-end rules */
   const stopRecording = useCallback(
     async (autoEnd: AutoEndReason | null = null): Promise<void> => {
@@ -287,6 +325,12 @@ export default function App(): React.JSX.Element {
         setPaused(false)
         refreshMeetings()
         setView({ name: 'meeting', id: meeting.id })
+        // stopped by the rules rather than by hand: it may have been wrong
+        setResumeOffer(
+          autoEnd
+            ? { id: meeting.id, title: meeting.title, reason: autoEnd, until: Date.now() + RESUME_OFFER_MS }
+            : null
+        )
       } catch (err) {
         setStopError(err instanceof Error ? err.message : 'Failed to save recording')
         setView({ name: 'record' })
@@ -314,143 +358,147 @@ export default function App(): React.JSX.Element {
           Rowan AIO
           {channel !== 'stable' && <span className="channel-chip">{channel}</span>}
         </div>
-        <button
-          className={`nav-btn ${view.name === 'today' ? 'active' : ''}`}
-          onClick={() => setView({ name: 'today' })}
-        >
-          <TodayIcon /> Today
-        </button>
-        {groupShows('Meetings') && <div className="nav-section">Meetings</div>}
-        {shows('library') && (
+        {/* the tabs scroll on a short window; the brand and the buttons below stay put */}
+        <div className="sidebar-nav">
           <button
-            className={`nav-btn ${
-              view.name === 'library' ||
-              view.name === 'meeting' ||
-              view.name === 'series' ||
-              view.name === 'import'
-                ? 'active'
-                : ''
-            }`}
-            onClick={() => setView({ name: 'library' })}
+            className={`nav-btn ${view.name === 'today' ? 'active' : ''}`}
+            onClick={() => setView({ name: 'today' })}
           >
-            <ListIcon /> Library
+            <TodayIcon /> Today
           </button>
-        )}
-        {shows('actions') && (
-          <button
-            className={`nav-btn ${view.name === 'actions' ? 'active' : ''}`}
-            onClick={() => setView({ name: 'actions' })}
-          >
-            <CheckIcon /> Action items
-          </button>
-        )}
-        {groupShows('Workspace') && <div className="nav-section">Workspace</div>}
-        {shows('people') && (
-          <button
-            className={`nav-btn ${view.name === 'people' || view.name === 'person' ? 'active' : ''}`}
-            onClick={() => setView({ name: 'people' })}
-          >
-            <UsersIcon /> People
-          </button>
-        )}
-        {shows('projects') && (
-          <button
-            className={`nav-btn ${view.name === 'projects' ? 'active' : ''}`}
-            onClick={() => setView({ name: 'projects' })}
-          >
-            <BoardIcon /> ClickUp
-          </button>
-        )}
-        {shows('planner') && (
-          <button
-            className={`nav-btn ${view.name === 'planner' ? 'active' : ''}`}
-            onClick={() => setView({ name: 'planner' })}
-          >
-            <PlannerIcon /> Planner
-          </button>
-        )}
-        {shows('mail') && (
-          <button
-            className={`nav-btn ${view.name === 'mail' ? 'active' : ''}`}
-            onClick={() => setView({ name: 'mail' })}
-          >
-            <MailIcon /> Mail
-          </button>
-        )}
-        {shows('tickets') && (
-          <button
-            className={`nav-btn ${view.name === 'tickets' ? 'active' : ''}`}
-            onClick={() => setView({ name: 'tickets' })}
-          >
-            <TicketIcon /> Tickets
-          </button>
-        )}
-        {shows('dashboards') && (
-          <button
-            className={`nav-btn ${view.name === 'dashboards' ? 'active' : ''}`}
-            onClick={() => setView({ name: 'dashboards' })}
-          >
-            <GaugeIcon /> Dashboards
-          </button>
-        )}
-        {shows('links') && (
-          <button
-            className={`nav-btn ${view.name === 'links' ? 'active' : ''}`}
-            onClick={() => setView({ name: 'links' })}
-          >
-            <LinkIcon /> Links
-          </button>
-        )}
-        {shows('brand') && (
-          <button
-            className={`nav-btn ${view.name === 'brand' ? 'active' : ''}`}
-            onClick={() => setView({ name: 'brand' })}
-          >
-            <PaletteIcon /> Brand
-          </button>
-        )}
-        {shows('toolbox') && (
-          <button
-            className={`nav-btn ${view.name === 'toolbox' ? 'active' : ''}`}
-            onClick={() => setView({ name: 'toolbox' })}
-          >
-            <WrenchIcon /> Toolbox
-          </button>
-        )}
-        <div className="sidebar-spacer" />
-        <button
-          className={`nav-btn ${view.name === 'settings' ? 'active' : ''}`}
-          onClick={() => setView({ name: 'settings' })}
-        >
-          <GearIcon /> Settings
-        </button>
-        {updateVersion && !rec && (
-          <button
-            className="update-chip"
-            onClick={() => window.scribe.update.install()}
-            title={`Version ${updateVersion} is downloaded and ready`}
-          >
-            Update ready · restart
-          </button>
-        )}
-        {rec ? (
-          view.name !== 'record' && (
+          {groupShows('Meetings') && <div className="nav-section">Meetings</div>}
+          {shows('library') && (
             <button
-              className={`rec-indicator ${paused ? 'paused' : ''}`}
-              onClick={() => setView({ name: 'record' })}
-              title="Back to the recording"
+              className={`nav-btn ${
+                view.name === 'library' ||
+                view.name === 'meeting' ||
+                view.name === 'series' ||
+                view.name === 'import'
+                  ? 'active'
+                  : ''
+              }`}
+              onClick={() => setView({ name: 'library' })}
             >
-              <span className="dot" aria-hidden="true" />
-              {paused ? 'Paused' : 'Recording'} · <RecTicker rec={rec} />
+              <ListIcon /> Library
             </button>
-          )
-        ) : (
-          view.name !== 'record' && (
-            <button className="record-cta" onClick={() => setView({ name: 'record' })}>
-              <MicIcon /> New recording
+          )}
+          {shows('actions') && (
+            <button
+              className={`nav-btn ${view.name === 'actions' ? 'active' : ''}`}
+              onClick={() => setView({ name: 'actions' })}
+            >
+              <CheckIcon /> Action items
             </button>
-          )
-        )}
+          )}
+          {groupShows('Workspace') && <div className="nav-section">Workspace</div>}
+          {shows('people') && (
+            <button
+              className={`nav-btn ${view.name === 'people' || view.name === 'person' ? 'active' : ''}`}
+              onClick={() => setView({ name: 'people' })}
+            >
+              <UsersIcon /> People
+            </button>
+          )}
+          {shows('projects') && (
+            <button
+              className={`nav-btn ${view.name === 'projects' ? 'active' : ''}`}
+              onClick={() => setView({ name: 'projects' })}
+            >
+              <BoardIcon /> ClickUp
+            </button>
+          )}
+          {shows('planner') && (
+            <button
+              className={`nav-btn ${view.name === 'planner' ? 'active' : ''}`}
+              onClick={() => setView({ name: 'planner' })}
+            >
+              <PlannerIcon /> Planner
+            </button>
+          )}
+          {shows('mail') && (
+            <button
+              className={`nav-btn ${view.name === 'mail' ? 'active' : ''}`}
+              onClick={() => setView({ name: 'mail' })}
+            >
+              <MailIcon /> Mail
+            </button>
+          )}
+          {shows('tickets') && (
+            <button
+              className={`nav-btn ${view.name === 'tickets' ? 'active' : ''}`}
+              onClick={() => setView({ name: 'tickets' })}
+            >
+              <TicketIcon /> Tickets
+            </button>
+          )}
+          {shows('dashboards') && (
+            <button
+              className={`nav-btn ${view.name === 'dashboards' ? 'active' : ''}`}
+              onClick={() => setView({ name: 'dashboards' })}
+            >
+              <GaugeIcon /> Dashboards
+            </button>
+          )}
+          {shows('links') && (
+            <button
+              className={`nav-btn ${view.name === 'links' ? 'active' : ''}`}
+              onClick={() => setView({ name: 'links' })}
+            >
+              <LinkIcon /> Links
+            </button>
+          )}
+          {shows('brand') && (
+            <button
+              className={`nav-btn ${view.name === 'brand' ? 'active' : ''}`}
+              onClick={() => setView({ name: 'brand' })}
+            >
+              <PaletteIcon /> Brand
+            </button>
+          )}
+          {shows('toolbox') && (
+            <button
+              className={`nav-btn ${view.name === 'toolbox' ? 'active' : ''}`}
+              onClick={() => setView({ name: 'toolbox' })}
+            >
+              <WrenchIcon /> Toolbox
+            </button>
+          )}
+        </div>
+        <div className="sidebar-foot">
+          <button
+            className={`nav-btn ${view.name === 'settings' ? 'active' : ''}`}
+            onClick={() => setView({ name: 'settings' })}
+          >
+            <GearIcon /> Settings
+          </button>
+          {updateVersion && !rec && (
+            <button
+              className="update-chip"
+              onClick={() => window.scribe.update.install()}
+              title={`Version ${updateVersion} is downloaded and ready`}
+            >
+              Update ready · restart
+            </button>
+          )}
+          {rec ? (
+            view.name !== 'record' && (
+              <button
+                className={`rec-indicator ${paused ? 'paused' : ''}`}
+                onClick={() => setView({ name: 'record' })}
+                title="Back to the recording"
+              >
+                <span className="dot" aria-hidden="true" />
+                {paused ? 'Paused' : 'Recording'} · <RecTicker rec={rec} />
+              </button>
+            )
+          ) : (
+            view.name !== 'record' && (
+              <button className="record-cta" onClick={() => setView({ name: 'record' })}>
+                <MicIcon /> New recording
+              </button>
+            )
+          )}
+        </div>
       </nav>
 
       <main
@@ -516,6 +564,9 @@ export default function App(): React.JSX.Element {
           {view.name === 'meeting' && (
             <MeetingView
               id={view.id}
+              recordingId={rec?.id ?? null}
+              onResume={resumeRecording}
+              onShowRecording={() => setView({ name: 'record' })}
               focusMs={view.at}
               onBack={() => setView({ name: 'library' })}
               onDeleted={() => {
@@ -601,6 +652,11 @@ export default function App(): React.JSX.Element {
         paused={paused}
         busy={finishing}
         onStop={(reason) => stopRecording(reason)}
+      />
+      <ResumeOffer
+        offer={rec ? null : resumeOffer}
+        onResume={resumeRecording}
+        onDismiss={dismissResumeOffer}
       />
 
       <WhatsNew />

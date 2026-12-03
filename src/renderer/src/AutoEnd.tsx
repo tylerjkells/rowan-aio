@@ -64,7 +64,8 @@ export function AutoEndWatch({
         return
       }
       const ended = c.stopped.find((a) => callApps.current.has(a.id))
-      if (ended && rec.elapsedMs() >= CALL_MIN_REC_MS && callGoneAt.current === null) {
+      // (counted from this session's start: a resumed meeting's earlier part doesn't count)
+      if (ended && rec.elapsedMs() - rec.baseMs >= CALL_MIN_REC_MS && callGoneAt.current === null) {
         callGoneAt.current = Date.now()
         callName.current = ended.name
       }
@@ -146,9 +147,11 @@ export function AutoEndWatch({
         return
       }
 
+      // a resumed recording was carried on past its schedule on purpose
       const overrunMs = settings.autoEndOverrunMinutes * 60_000
       if (
         settings.autoEndOverrun &&
+        rec.baseMs === 0 &&
         scheduledEnd !== null &&
         t >= snooze.current.overrun &&
         t >= scheduledEnd + overrunMs
@@ -173,7 +176,7 @@ export function AutoEndWatch({
   return (
     <div className="autoend-prompt" role="alertdialog" aria-live="assertive">
       <span className="digest-prompt-text">
-        <strong>Stopping this recording in {seconds}s</strong> — {why}.
+        <strong>Stopping this recording in {seconds}s</strong>: {why}.
       </span>
       <button className="btn btn-ghost" onClick={() => holdOff(pending.reason)}>
         Keep recording

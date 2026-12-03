@@ -1188,7 +1188,7 @@ export function ProjectsView({ onSettings }: { onSettings: () => void }): React.
 
   const rail = (
     <aside className="cuc-rail">
-      <button className="btn btn-primary cuc-new" onClick={() => setCreating({ listId: viewListId ?? undefined })}>
+      <button className="btn cuc-new" onClick={() => setCreating({ listId: viewListId ?? undefined })}>
         <span aria-hidden="true">+</span> New task
       </button>
       <nav className="cuc-rail-group" aria-label="Views">
@@ -1422,7 +1422,7 @@ export function ProjectsView({ onSettings }: { onSettings: () => void }): React.
             <input
               className="cuc-quick-input"
               autoFocus
-              placeholder={`New task in ${g.listId ? g.label : lists.find((l) => l.id === listId)?.name ?? 'this list'} — Enter to add, Esc to close`}
+              placeholder={`New task in ${g.listId ? g.label : lists.find((l) => l.id === listId)?.name ?? 'this list'} (Enter to add, Esc to close)`}
               value={quickAdd.text}
               onChange={(e) => setQuickAdd({ key, text: e.target.value })}
               onKeyDown={(e) => e.key === 'Escape' && setQuickAdd(null)}
@@ -1696,7 +1696,7 @@ export function ProjectsView({ onSettings }: { onSettings: () => void }): React.
     <div className="cuc-activity">
       {events.length === 0 ? (
         <p className="cuc-empty">
-          No changes noticed yet. The changelog builds as refreshes spot differences — new
+          No changes noticed yet. The changelog builds as refreshes spot differences: new
           assignments, status changes, completions, due-date moves, and fresh comments.
         </p>
       ) : (

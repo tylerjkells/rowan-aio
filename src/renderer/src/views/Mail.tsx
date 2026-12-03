@@ -579,7 +579,7 @@ export function MailView({
         <h2>Mail</h2>
         <p>
           Rowan reads your inbox from a OneDrive folder that a Power Automate flow files
-          messages into — no mailbox password, no tokens, nothing to approve. Point it at
+          messages into. No mailbox password, no tokens, nothing to approve. Point it at
           the synced folder to get started.
           {status.error && <> ({status.error})</>}
         </p>
@@ -614,7 +614,7 @@ export function MailView({
   // ---- the rail ----
   const rail = (
     <aside className="mailc-rail">
-      <button className="btn btn-primary mailc-compose" onClick={() => setCompose({})}>
+      <button className="btn mailc-compose" onClick={() => setCompose({})}>
         <span className="mailc-compose-plus" aria-hidden="true">
           +
         </span>
@@ -894,7 +894,7 @@ export function MailView({
         ) : messages.length === 0 ? (
           <p className="mailc-empty">
             The folder is connected but empty. Nothing arrives until the Power Automate flow
-            files its first message — send yourself a test email.
+            files its first message. Send yourself a test email.
           </p>
         ) : threads.length === 0 ? (
           <p className="mailc-empty">
@@ -1536,7 +1536,7 @@ function ReplyBox({
       {error && <p className="field-note error">{error}</p>}
       {queued && (
         <p className="field-note ok">
-          Filed. It becomes a draft in Outlook within about a minute — review and send it
+          Filed. It becomes a draft in Outlook within about a minute. Review and send it
           from there.
         </p>
       )}

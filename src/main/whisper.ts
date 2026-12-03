@@ -88,7 +88,7 @@ async function downloadWithProgress(
     transform(chunk, controller) {
       received += chunk.byteLength
       const percent = total ? Math.round((received / total) * 100) : -1
-      onProgress({ phase, percent, detail: `${label} — ${(received / 1048576).toFixed(0)} MB${total ? ` of ${(total / 1048576).toFixed(0)} MB` : ''}` })
+      onProgress({ phase, percent, detail: `${label}: ${(received / 1048576).toFixed(0)} MB${total ? ` of ${(total / 1048576).toFixed(0)} MB` : ''}` })
       controller.enqueue(chunk)
     }
   })

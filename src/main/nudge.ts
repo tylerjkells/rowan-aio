@@ -123,10 +123,20 @@ export function notifyAutoEnd(title: string, reason: AutoEndReason): void {
   notify(
     'Recording ended automatically',
     reason === 'silence'
-      ? `“${title}” went quiet, so Rowan AIO stopped and is transcribing it.`
+      ? `“${title}” went quiet, so Rowan AIO stopped and is transcribing it. Still going? Open it to resume.`
       : reason === 'callEnded'
-        ? `The call for “${title}” ended, so Rowan AIO stopped and is transcribing it.`
-        : `“${title}” ran past its scheduled end, so Rowan AIO stopped and is transcribing it.`,
+        ? `The call for “${title}” ended, so Rowan AIO stopped and is transcribing it. Still going? Open it to resume.`
+        : `“${title}” ran past its scheduled end, so Rowan AIO stopped and is transcribing it. Still going? Open it to resume.`,
+    () => showMainWindow()
+  )
+}
+
+/** a recording cut off by a crash or power loss was rescued at startup */
+export function notifyRecovered(title: string): void {
+  if (!Notification.isSupported()) return
+  notify(
+    'Recording saved after an unexpected stop',
+    `Rowan AIO closed while recording “${title}”. What it recorded is saved. Still in the meeting? Open it to resume.`,
     () => showMainWindow()
   )
 }
