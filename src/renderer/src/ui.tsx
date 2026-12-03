@@ -80,6 +80,15 @@ export function formatDuration(ms: number): string {
     : `${m}:${String(s).padStart(2, '0')}`
 }
 
+/** a running total, read as time spent rather than a clock: "48 min", "5 h 8 min" */
+export function formatTotal(ms: number): string {
+  const min = Math.round(ms / 60000)
+  const h = Math.floor(min / 60)
+  const m = min % 60
+  if (h === 0) return `${m} min`
+  return m === 0 ? `${h} h` : `${h} h ${m} min`
+}
+
 /** a dated, not-done action item whose due day has passed */
 export function isOverdue(item: { dueDate?: string; done?: boolean }): boolean {
   if (!item.dueDate || item.done) return false
@@ -641,6 +650,58 @@ export function Avatar({
     >
       {initialsOf(name)}
     </span>
+  )
+}
+
+/**
+ * A dialog over the page (the weekly digest, what's new): Escape or a click
+ * outside closes it, focus moves into it when it opens and goes back to
+ * where it was when it closes. Escape stops here, so the page under it
+ * doesn't act on the same key press.
+ */
+export function Overlay({
+  label,
+  onClose,
+  className = '',
+  children
+}: {
+  label: string
+  onClose: () => void
+  className?: string
+  children: React.ReactNode
+}): React.JSX.Element {
+  const boxRef = useRef<HTMLDivElement>(null)
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null
+    boxRef.current?.focus()
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      e.stopPropagation()
+      closeRef.current()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => {
+      window.removeEventListener('keydown', onKey, true)
+      before?.focus?.()
+    }
+  }, [])
+  return (
+    <div className="digest-overlay" onClick={onClose}>
+      <div
+        ref={boxRef}
+        tabIndex={-1}
+        className={`digest-box ${className}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {children}
+      </div>
+    </div>
   )
 }
 

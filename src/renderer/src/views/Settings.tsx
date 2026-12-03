@@ -1071,8 +1071,8 @@ export function SettingsView({
               }}
             />
             <p className="opt-desc">
-              Added to every summary from now on. For a one-off, use Regenerate summary ▾ → With
-              instructions on a meeting.
+              Added to every summary from now on. For a one-off, open the menu next to Regenerate
+              summary on a meeting and choose With instructions.
             </p>
           </div>
         </div>

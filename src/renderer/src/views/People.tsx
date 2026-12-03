@@ -131,7 +131,7 @@ function PersonEditDialog({
               value={reportsTo}
               onChange={(e) => setReportsTo(e.target.value)}
             >
-              <option value="">—</option>
+              <option value="">No one</option>
               {managers.map((m) => (
                 <option key={m.name} value={m.name}>
                   {m.name}
@@ -584,7 +584,7 @@ function OrgChart({
           {focus.details?.office && <span className="orgb-card-office">{focus.details.office}</span>}
         </div>
         <div className="orgb-focus-side">
-          <button className="btn btn-primary" onClick={() => onOpen(focus.name)}>
+          <button className="btn" onClick={() => onOpen(focus.name)}>
             Open profile
           </button>
           {focusTotal > 0 && (
@@ -613,9 +613,8 @@ function OrgChart({
         <div className="org-unplaced-block">
           <button className="cu-section-head" onClick={() => setShowUnplaced(!showUnplaced)}>
             <span className={`cu-section-chevron ${showUnplaced ? 'open' : ''}`}>›</span>
-            <span className="card-subhead">
-              Not placed in the chart · {unplaced.length} · set “Reports to” to place them
-            </span>
+            <span className="card-subhead">Not placed in the chart · {unplaced.length}</span>
+            <span className="count-note">Set “Reports to” on someone to place them</span>
           </button>
           {showUnplaced && <div className="orgb-reports">{unplaced.map(reportCard)}</div>}
         </div>
@@ -866,9 +865,9 @@ export function PersonView({
   async function mergeInto(target: string): Promise<void> {
     if (!profile) return
     const ok = await confirm({
-      title: `Merge "${profile.name}" into "${target}"?`,
-      body: `Meetings and action items attributed to "${profile.name}" will count as ${
-        target === 'Me' ? 'yours' : `"${target}"`
+      title: `Merge “${profile.name}” into “${target}”?`,
+      body: `Meetings and action items attributed to “${profile.name}” will count as ${
+        target === 'Me' ? 'yours' : `“${target}”`
       } from now on.`,
       confirmLabel: 'Merge'
     })

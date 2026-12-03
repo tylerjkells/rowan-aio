@@ -614,7 +614,7 @@ export function MailView({
   // ---- the rail ----
   const rail = (
     <aside className="mailc-rail">
-      <button className="btn btn-primary mailc-compose" onClick={() => setCompose({})}>
+      <button className="btn mailc-compose" onClick={() => setCompose({})}>
         <span className="mailc-compose-plus" aria-hidden="true">
           +
         </span>

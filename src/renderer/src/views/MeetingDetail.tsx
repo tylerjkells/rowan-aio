@@ -685,7 +685,7 @@ export function MeetingView({
 
   async function remove(): Promise<void> {
     const sure = await confirm({
-      title: `Delete "${meeting?.title}"?`,
+      title: `Delete “${meeting?.title}”?`,
       body: 'Audio, transcript, and summary will be removed. This cannot be undone.',
       confirmLabel: 'Delete meeting',
       danger: true
@@ -1997,7 +1997,7 @@ function SpeakerChip({
     return (
       <button
         className="speaker-chip them speaker-chip-btn"
-        title={`${hint ? `${hint}. ` : ''}Click to replace "${label}" with a person everywhere in this transcript`}
+        title={`${hint ? `${hint}. ` : ''}Click to replace “${label}” with a person everywhere in this transcript`}
         onClick={(e) => {
           e.stopPropagation()
           setDraft('')

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { SeriesData } from '../../../shared/types'
-import { BackIcon, dueTone, formatDuration, formatWhen } from '../ui'
+import { BackIcon, dueTone, formatDuration, formatTotal, formatWhen } from '../ui'
 
 /** the running narrative of one recurring meeting */
 export function SeriesView({
@@ -44,7 +44,7 @@ export function SeriesView({
     <div className="main-narrow">
       <div className="detail-head">
         <button className="back-link" onClick={onBack}>
-          <BackIcon /> Back
+          <BackIcon /> All meetings
         </button>
         <h1 className="person-name">{series.title}</h1>
         <div className="detail-meta">
@@ -52,7 +52,7 @@ export function SeriesView({
             {series.occurrences.length}{' '}
             {series.occurrences.length === 1 ? 'meeting' : 'meetings'}
           </span>
-          <span>{formatDuration(totalMs)} total</span>
+          <span>{formatTotal(totalMs)} in all</span>
           {series.occurrences.length > 0 && (
             <span>
               since {formatWhen(series.occurrences[series.occurrences.length - 1].createdAt)}

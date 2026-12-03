@@ -30,6 +30,10 @@ Rules:
 - Every text/surface pair meets WCAG AA (4.5:1) in all six themes. If you
   add a theme or change a value, check it; text in `--ink-faint` at 11-12px
   is where it fails first.
+- The phone app (`mobile/src/themes.css`) carries the same palettes, so a
+  theme looks the same on both. Change a colour in both files; `npm test`
+  fails when they drift apart.
+- Text in red uses `--danger-strong`; `--danger` is for fills and borders.
 
 ## Type
 

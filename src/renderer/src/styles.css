@@ -3,6 +3,11 @@
    Neutrals tinted faintly toward the accent hue. */
 
 :root {
+  /* native parts (scrollbars, date pickers, dropdown lists) drawn to match */
+  color-scheme: dark;
+  /* native checkboxes, radios and sliders take the theme's colour */
+  accent-color: var(--accent);
+
   /* color */
   --ink: oklch(0.93 0.004 25);
   --ink-soft: oklch(0.72 0.008 25);
@@ -148,6 +153,7 @@
 }
 
 :root[data-theme='paper'] {
+  color-scheme: light;
   /* light, for bright offices; the signal-red family stays */
   --ink: oklch(0.25 0.012 27);
   --ink-soft: oklch(0.42 0.012 27);
@@ -179,6 +185,7 @@
 }
 
 :root[data-theme='notion'] {
+  color-scheme: light;
   /* flat white and calm grays, for Notion muscle memory */
   --ink: #37352f;
   --ink-soft: #52514d;
@@ -214,6 +221,7 @@
 }
 
 :root[data-theme='ios'] {
+  color-scheme: light;
   /* grouped white cards on gray, Apple blue */
   --ink: #1c1c1e;
   --ink-soft: #4d4d51;
@@ -336,6 +344,11 @@ body,
   height: 100%;
 }
 
+/* scrollbars: a quiet thumb in the theme's line colour, no track */
+html {
+  scrollbar-color: var(--line-strong) transparent;
+}
+
 body {
   font-family: var(--font-ui);
   font-size: var(--fs-md);
@@ -404,16 +417,39 @@ button:disabled {
 .shell {
   display: grid;
   grid-template-columns: 224px 1fr;
+  grid-template-rows: minmax(0, 1fr);
   height: 100%;
 }
 
 .sidebar {
   display: flex;
   flex-direction: column;
-  gap: var(--s2);
-  padding: var(--s5) var(--s4);
+  min-height: 0;
+  padding: var(--s5) var(--s4) var(--s4);
   border-right: 1px solid var(--line-soft);
   background: var(--bg-sidebar);
+}
+
+/* the tabs: they scroll when the window is too short for all of them, so the
+   footer (Settings, New recording) is never pushed off the bottom */
+.sidebar-nav {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  /* room for focus rings, which the scroll box would otherwise clip */
+  margin: 0 -4px;
+  padding: 2px 4px;
+  scrollbar-width: thin;
+}
+
+.sidebar-foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding-top: var(--s3);
 }
 
 .brand {
@@ -449,10 +485,11 @@ button:disabled {
 }
 
 .nav-btn {
+  flex: none;
   display: flex;
   align-items: center;
   gap: var(--s3);
-  padding: var(--s2) var(--s3);
+  padding: 7px var(--s3);
   border-radius: var(--r-ctl);
   color: var(--ink-soft);
   font-weight: 450;
@@ -477,9 +514,6 @@ button:disabled {
   opacity: 0.8;
 }
 
-.sidebar-spacer {
-  flex: 1;
-}
 
 /* ---- link hub ---- */
 
@@ -1814,7 +1848,7 @@ a.rollup-task:hover {
 /* module group label in the sidebar */
 .nav-section {
   margin-top: var(--s4);
-  padding: 0 var(--s3);
+  padding: 0 var(--s3) var(--s1);
   font-size: var(--fs-xs);
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -1944,8 +1978,12 @@ a.rollup-task:hover {
 
 .page-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
+  gap: var(--s4);
+  /* the height of a row of buttons, so a title sits at the same height on
+     every page whether its header has buttons or not */
+  min-height: 40px;
   margin-bottom: var(--s5);
 }
 
@@ -4229,6 +4267,14 @@ select.text-input {
   margin-bottom: var(--s5);
 }
 
+/* in the narrow Ask panel a long suggestion wraps: it reads as a line of
+   text, left-aligned, not as a two-line pill */
+.askw-panel .ask-examples .who-chip {
+  text-align: left;
+  border-radius: var(--r-ctl);
+  padding: 5px 12px;
+}
+
 .ask-thread {
   max-width: 78ch;
 }
@@ -4311,7 +4357,12 @@ dialog.confirm {
  * every dialog in the app rendered at that 440px confirm width. On a wide
  * monitor it read as a sliver.
  */
-dialog.confirm.person-edit,
+/* a form: wide enough for two columns of fields, not the whole window */
+dialog.confirm.person-edit {
+  width: min(760px, 92vw);
+}
+
+/* long reading or editing (a reply, the mail guide, SQL) gets the room */
 dialog.confirm.mail-reply,
 dialog.confirm.mail-guide,
 dialog.confirm.sql-edit {
@@ -4351,6 +4402,11 @@ dialog.confirm::backdrop {
 dialog.confirm h3 {
   font-size: var(--fs-lg);
   margin-bottom: var(--s2);
+}
+
+/* a form's title stands clear of its first field */
+dialog.confirm.person-edit h3 {
+  margin-bottom: var(--s4);
 }
 
 dialog.confirm p {
@@ -4484,11 +4540,32 @@ input[type='date'] {
 }
 
 .link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
   color: var(--accent-strong);
   text-decoration: underline;
   text-underline-offset: 3px;
-  padding: 0;
   border-radius: var(--r-xs);
+  cursor: pointer;
+}
+
+/* a list of links (the digest's meetings) reads as text: a column of
+   accent-coloured underlines is all noise */
+.digest-list .link-btn {
+  color: var(--ink);
+  text-decoration-color: var(--line-strong);
+}
+
+.digest-list .link-btn:hover {
+  color: var(--accent-strong);
+  text-decoration-color: currentColor;
+}
+
+/* the dialog takes focus when it opens; that needs no ring */
+.digest-box:focus {
+  outline: none;
 }
 
 .link-btn:hover {
@@ -5045,7 +5122,8 @@ button.speaker-chip-btn:hover {
   gap: 3px;
 }
 
-.calendar-cell:nth-child(7n) {
+/* the last column (a five-day week: weekends are dropped) */
+.calendar-cell:nth-child(5n) {
   border-right: none;
 }
 
@@ -5754,15 +5832,6 @@ button.speaker-chip-btn:hover {
   margin-bottom: var(--s2);
 }
 
-.link-btn {
-  background: none;
-  border: none;
-  padding: 0;
-  font: inherit;
-  color: var(--accent);
-  text-decoration: underline;
-  cursor: pointer;
-}
 
 /* ---------- ClickUp page polish ---------- */
 .cu-tools {
@@ -6501,17 +6570,18 @@ button.speaker-chip-btn:hover {
   background: var(--bg-sidebar);
   min-height: 0;
 }
+/* the rail's "new" button, quiet like the Planner's: New recording is the
+   one loud button on screen */
 .mailc-compose {
   justify-content: flex-start;
-  gap: var(--s3);
-  padding: var(--s3) var(--s4);
-  border-radius: var(--r-pill);
+  gap: var(--s2);
   margin-bottom: var(--s2);
 }
 .mailc-compose-plus {
-  font-size: var(--fs-xl);
+  font-size: var(--fs-lg);
   line-height: 1;
   font-weight: 500;
+  color: var(--ink-soft);
 }
 .mailc-folders {
   display: flex;
@@ -6586,7 +6656,6 @@ button.speaker-chip-btn:hover {
 .mailc-search {
   width: 100%;
   padding-right: 26px;
-  border-radius: var(--r-pill);
 }
 .mailc-list-sub {
   display: flex;
@@ -7241,7 +7310,7 @@ button.speaker-chip-btn:hover {
 .cuc.with-panel {
   grid-template-columns: 208px minmax(0, 1fr) minmax(360px, 420px);
 }
-@media (max-width: 1240px) {
+@media (max-width: 1366px) {
   .cuc.with-panel {
     grid-template-columns: 176px minmax(0, 1fr) minmax(320px, 360px);
   }
@@ -7994,7 +8063,11 @@ button.speaker-chip-btn:hover {
   min-height: 100%;
 }
 .cuc-col {
-  flex: 0 0 272px;
+  /* lanes share the board's width, down to a readable minimum; past that the
+     board scrolls sideways, as boards do */
+  flex: 1 1 0;
+  min-width: 232px;
+  max-width: 320px;
   display: flex;
   flex-direction: column;
   max-height: calc(100vh - 140px);
@@ -8015,6 +8088,7 @@ button.speaker-chip-btn:hover {
 }
 .cuc-col-done {
   border-style: dashed;
+  border-color: var(--line);
   background: transparent;
 }
 .cuc-col-done.over {
@@ -8524,6 +8598,11 @@ button.cuc-kids:hover {
   font-size: var(--fs-base);
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
+}
+/* its column header is a header like the rest, not a cell */
+.tk-th.tk-c-num {
+  font-size: var(--fs-xs);
+  color: var(--ink-faint);
 }
 .tk-copy {
   padding: 1px var(--s2);
@@ -11866,9 +11945,16 @@ button.tkr-hbar:focus-visible {
 .pl-layout {
   flex: none;
 }
+.pl-board {
+  gap: var(--s2);
+  padding: var(--s3);
+}
 .pl-board .cuc-col {
-  flex: 1 0 236px;
-  max-width: 320px;
+  min-width: 172px;
+}
+.pl-board .cuc-col-done {
+  flex-grow: 0.75;
+  min-width: 136px;
 }
 .pl-status-select {
   padding: 2px var(--s2);

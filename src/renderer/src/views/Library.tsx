@@ -120,7 +120,7 @@ export function LibraryView({
   return (
     <>
       <div className="page-head">
-        <h1>Meetings</h1>
+        <h1>Library</h1>
         <div className="page-head-tools">
           <div className="mode-toggle view-toggle" role="radiogroup" aria-label="View">
             <button

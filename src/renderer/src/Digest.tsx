@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { WeeklyDigest } from '../../shared/types'
-import { dueTone, formatDuration, formatWhen } from './ui'
+import { dueTone, formatTotal, formatWhen, Overlay } from './ui'
 
 /** yyyy-mm-dd of this week's Monday: the "seen it this week" key */
 function mondayKey(d = new Date()): string {
@@ -77,115 +77,105 @@ export function Digest({
       )}
 
       {digest && (
-        <div className="digest-overlay" onClick={close}>
-          <div
-            className="digest-box"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Weekly digest"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="digest-head">
-              <h2>Weekly digest · {digest.weekLabel}</h2>
-              <button className="btn btn-ghost askw-close" onClick={close} aria-label="Close">
-                ✕
-              </button>
-            </div>
-
-            <div className="digest-body">
-              <section>
-                <div className="card-subhead">Last week</div>
-                {digest.lastWeekMeetings.length === 0 ? (
-                  <p className="today-quiet">No meetings recorded.</p>
-                ) : (
-                  <>
-                    <p className="digest-stat">
-                      {digest.lastWeekMeetings.length}{' '}
-                      {digest.lastWeekMeetings.length === 1 ? 'meeting' : 'meetings'} ·{' '}
-                      {formatDuration(
-                        digest.lastWeekMeetings.reduce((sum, m) => sum + m.durationMs, 0)
-                      )}{' '}
-                      total
-                    </p>
-                    <ul className="digest-list">
-                      {digest.lastWeekMeetings.map((m) => (
-                        <li key={m.id}>
-                          <button className="link-btn" onClick={() => go(() => onOpenMeeting(m.id))}>
-                            {m.title}
-                          </button>{' '}
-                          <span className="digest-when">{formatWhen(m.createdAt)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-              </section>
-
-              <section>
-                <div className="card-subhead">On your plate</div>
-                {digest.myOpen.length === 0 ? (
-                  <p className="today-quiet">Nothing open with your name on it.</p>
-                ) : (
-                  <ul className="digest-list">
-                    {digest.myOpen.map((item) => (
-                      <li key={`${item.meetingId}-${item.index}`}>
-                        {item.task}
-                        {item.due && (
-                          <span className={`action-due digest-due ${dueTone(item)}`}>
-                            {item.due}
-                          </span>
-                        )}{' '}
-                        <button
-                          className="link-btn digest-src"
-                          onClick={() => go(() => onOpenMeeting(item.meetingId))}
-                        >
-                          {item.meetingTitle}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-
-              {digest.aging.length > 0 && (
-                <section>
-                  <div className="card-subhead">Open for 2+ weeks</div>
-                  <ul className="digest-list">
-                    {digest.aging.map((item) => (
-                      <li key={`${item.meetingId}-${item.index}`}>
-                        {item.task}
-                        {item.owner && <span className="digest-when"> ({item.owner})</span>}{' '}
-                        <button
-                          className="link-btn digest-src"
-                          onClick={() => go(() => onOpenMeeting(item.meetingId))}
-                        >
-                          {item.meetingTitle}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-
-              {digest.byPerson.length > 0 && (
-                <section>
-                  <div className="card-subhead">Waiting on others</div>
-                  <div className="who-filter digest-people">
-                    {digest.byPerson.map((p) => (
-                      <button
-                        className="who-chip"
-                        key={p.name}
-                        onClick={() => go(() => onOpenPerson(p.name))}
-                      >
-                        {p.name} · {p.count}
-                      </button>
-                    ))}
-                  </div>
-                </section>
-              )}
-            </div>
+        <Overlay label="Weekly digest" onClose={close}>
+          <div className="digest-head">
+            <h2>Weekly digest · {digest.weekLabel}</h2>
+            <button className="btn btn-ghost askw-close" onClick={close} aria-label="Close">
+              ✕
+            </button>
           </div>
-        </div>
+
+          <div className="digest-body">
+            <section>
+              <div className="card-subhead">Last week</div>
+              {digest.lastWeekMeetings.length === 0 ? (
+                <p className="today-quiet">No meetings recorded.</p>
+              ) : (
+                <>
+                  <p className="digest-stat">
+                    {digest.lastWeekMeetings.length}{' '}
+                    {digest.lastWeekMeetings.length === 1 ? 'meeting' : 'meetings'} ·{' '}
+                    {formatTotal(digest.lastWeekMeetings.reduce((sum, m) => sum + m.durationMs, 0))}{' '}
+                    in all
+                  </p>
+                  <ul className="digest-list">
+                    {digest.lastWeekMeetings.map((m) => (
+                      <li key={m.id}>
+                        <button className="link-btn" onClick={() => go(() => onOpenMeeting(m.id))}>
+                          {m.title}
+                        </button>{' '}
+                        <span className="digest-when">{formatWhen(m.createdAt)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </section>
+
+            <section>
+              <div className="card-subhead">On your plate</div>
+              {digest.myOpen.length === 0 ? (
+                <p className="today-quiet">Nothing open with your name on it.</p>
+              ) : (
+                <ul className="digest-list">
+                  {digest.myOpen.map((item) => (
+                    <li key={`${item.meetingId}-${item.index}`}>
+                      {item.task}
+                      {item.due && (
+                        <span className={`action-due digest-due ${dueTone(item)}`}>
+                          {item.due}
+                        </span>
+                      )}{' '}
+                      <button
+                        className="link-btn digest-src"
+                        onClick={() => go(() => onOpenMeeting(item.meetingId))}
+                      >
+                        {item.meetingTitle}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            {digest.aging.length > 0 && (
+              <section>
+                <div className="card-subhead">Open for 2+ weeks</div>
+                <ul className="digest-list">
+                  {digest.aging.map((item) => (
+                    <li key={`${item.meetingId}-${item.index}`}>
+                      {item.task}
+                      {item.owner && <span className="digest-when"> ({item.owner})</span>}{' '}
+                      <button
+                        className="link-btn digest-src"
+                        onClick={() => go(() => onOpenMeeting(item.meetingId))}
+                      >
+                        {item.meetingTitle}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {digest.byPerson.length > 0 && (
+              <section>
+                <div className="card-subhead">Waiting on others</div>
+                <div className="who-filter digest-people">
+                  {digest.byPerson.map((p) => (
+                    <button
+                      className="who-chip"
+                      key={p.name}
+                      onClick={() => go(() => onOpenPerson(p.name))}
+                    >
+                      {p.name} · {p.count}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+        </Overlay>
       )}
     </>
   )

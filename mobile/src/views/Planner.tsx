@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { PlanItem, PlanStatus } from '../../../src/shared/types'
 import { useApp } from '../App'
 import { PLAN_STATUSES, addPlanItem, addPlanUpdate, loadPlanner, peek, setPlanStatus, togglePlanStep } from '../data'
-import { Check, ChevronIcon, Problem, Stale, dayInSentence, dayLabel } from '../ui'
+import { Check, ChevronIcon, Problem, Stale, dayInSentence, dayLabel, planDueLabel } from '../ui'
 
 export function PlannerView(): React.JSX.Element {
   const { hub, fail, tick } = useApp()
@@ -114,7 +114,7 @@ export function PlannerView(): React.JSX.Element {
                       {[
                         item.requester && `for ${item.requester}`,
                         item.project,
-                        item.due && `due ${item.due}`,
+                        item.status !== 'done' && planDueLabel(item.due),
                         item.steps.length > 0 && `${stepsDone}/${item.steps.length} steps`,
                         item.status === 'done' && item.doneAt && `done ${dayInSentence(item.doneAt)}`
                       ]

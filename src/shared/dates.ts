@@ -36,14 +36,21 @@ export function parseDueDate(due: string | null, referenceIso: string): string |
     return iso(nextWeekday(refDay, 5, true)) // that week's Friday
   }
   if (/^next week$/.test(text)) return iso(addDays(nextWeekday(refDay, 1, false), 4)) // next week's Friday
-  if (/^(end of month|eom)$/.test(text)) {
+  // a month as a timeframe is due by its last day
+  if (/^(?:by )?(?:the )?(end of (?:the |this )?month|eom|this month)$/.test(text)) {
     return iso(new Date(refDay.getFullYear(), refDay.getMonth() + 1, 0))
   }
+  if (/^(?:by )?(?:the )?(?:end of )?next month$/.test(text)) {
+    return iso(new Date(refDay.getFullYear(), refDay.getMonth() + 2, 0))
+  }
 
-  // "friday", "next friday", "by friday", "this friday"
-  const weekday = text.match(/^(?:by |this )?(next )?(sun|mon|tue|wed|thu|fri|sat)[a-z]*$/)
+  // "friday", "next friday", "by friday", "this friday", "thurs", "tues."
+  // (whole weekday names only: "month" is not "mon")
+  const weekday = text.match(
+    /^(?:by |this )?(next )?(sun(?:day)?|mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?)\.?$/
+  )
   if (weekday) {
-    let d = nextWeekday(refDay, WEEKDAYS[weekday[2]], false)
+    let d = nextWeekday(refDay, WEEKDAYS[weekday[2].slice(0, 3)], false)
     if (weekday[1]) d = addDays(d, 7)
     return iso(d)
   }

@@ -232,6 +232,17 @@ export function dueLabel(due: string | null, raw: string | null): string | null 
   return `Due ${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
 }
 
+/** a Planner item's date ("2026-12-05") worded the way action items word theirs */
+export function planDueLabel(due: string | null | undefined): string | null {
+  if (!due) return null
+  return /^\d{4}-\d{2}-\d{2}$/.test(due) ? dueLabel(due, null) : `Due ${due}`
+}
+
+/** how loud a stage note is, as on the desktop: quiet, working (accent) or an error */
+export function stageTone(stage: string): string {
+  return stage === 'transcript-only' ? 'quiet' : stage === 'error' ? 'error' : ''
+}
+
 /** where a phone recording is, in words */
 export function stageNote(stage: string, claimedBy: string | null | undefined): string | null {
   switch (stage) {

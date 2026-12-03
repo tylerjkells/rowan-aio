@@ -647,7 +647,7 @@ export function ActionsView({ onOpen }: { onOpen: (id: string) => void }): React
             </button>
           </div>
           <button
-            className={`btn ${selecting ? 'btn-primary' : 'btn-ghost'}`}
+            className={`btn ${selecting ? '' : 'btn-ghost'}`}
             aria-pressed={selecting}
             onClick={() => (selecting ? leaveSelect() : setSelecting(true))}
             title="Tick several items, then mark them done, remove them, or snooze them together"

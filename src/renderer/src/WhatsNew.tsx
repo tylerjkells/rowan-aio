@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Overlay } from './ui'
 
 /**
  * release notes per version, newest first. The update popup shows every
@@ -351,34 +352,18 @@ export function VersionHistory({ onClose }: { onClose: () => void }): React.JSX.
     window.scribe.appVersion().then(setCurrent)
   }, [])
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-
   return (
-    <div className="digest-overlay" onClick={onClose}>
-      <div
-        className="digest-box whatsnew-box"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Version history"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="digest-head">
-          <h2>Version history</h2>
-          <button className="btn btn-ghost askw-close" onClick={onClose} aria-label="Close">
-            ✕
-          </button>
-        </div>
-        <div className="digest-body">
-          <VersionNotes versions={VERSIONS} current={current} />
-        </div>
+    <Overlay label="Version history" onClose={onClose} className="whatsnew-box">
+      <div className="digest-head">
+        <h2>Version history</h2>
+        <button className="btn btn-ghost askw-close" onClick={onClose} aria-label="Close">
+          ✕
+        </button>
       </div>
-    </div>
+      <div className="digest-body">
+        <VersionNotes versions={VERSIONS} current={current} />
+      </div>
+    </Overlay>
   )
 }
 
@@ -415,53 +400,45 @@ export function WhatsNew(): React.JSX.Element {
 
   const several = shown.versions.length > 1
   return (
-    <div className="digest-overlay" onClick={dismiss}>
-      <div
-        className="digest-box whatsnew-box"
-        role="dialog"
-        aria-modal="true"
-        aria-label="What's new"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="digest-head">
-          <div>
-            <h2>{several ? `What's new since v${shown.from}` : `New in v${shown.versions[0]}`}</h2>
-            {several && (
-              <p className="whatsnew-sub">
-                {shown.versions.length} updates, newest first. You&apos;re now on v{shown.to}.
-              </p>
-            )}
-          </div>
-          <button className="btn btn-ghost askw-close" onClick={dismiss} aria-label="Close">
-            ✕
-          </button>
-        </div>
-        <div className="digest-body">
-          {several ? (
-            <VersionNotes versions={shown.versions} current={null} />
-          ) : (
-            <ul className="digest-list">
-              {NOTES[shown.versions[0]].map((note, i) => (
-                <li key={i}>{note}</li>
-              ))}
-            </ul>
+    <Overlay label="What's new" onClose={dismiss} className="whatsnew-box">
+      <div className="digest-head">
+        <div>
+          <h2>{several ? `What's new since v${shown.from}` : `New in v${shown.versions[0]}`}</h2>
+          {several && (
+            <p className="whatsnew-sub">
+              {shown.versions.length} updates, newest first. You&apos;re now on v{shown.to}.
+            </p>
           )}
         </div>
-        <div className="whatsnew-actions">
-          <button
-            className="link-btn whatsnew-all"
-            onClick={() => {
-              dismiss()
-              setHistory(true)
-            }}
-          >
-            See every version
-          </button>
-          <button className="btn btn-primary" onClick={dismiss}>
-            Nice
-          </button>
-        </div>
+        <button className="btn btn-ghost askw-close" onClick={dismiss} aria-label="Close">
+          ✕
+        </button>
       </div>
-    </div>
+      <div className="digest-body">
+        {several ? (
+          <VersionNotes versions={shown.versions} current={null} />
+        ) : (
+          <ul className="digest-list">
+            {NOTES[shown.versions[0]].map((note, i) => (
+              <li key={i}>{note}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div className="whatsnew-actions">
+        <button
+          className="link-btn whatsnew-all"
+          onClick={() => {
+            dismiss()
+            setHistory(true)
+          }}
+        >
+          See every version
+        </button>
+        <button className="btn btn-primary" onClick={dismiss}>
+          Nice
+        </button>
+      </div>
+    </Overlay>
   )
 }

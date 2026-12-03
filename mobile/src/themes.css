@@ -6,7 +6,7 @@
   /* color */
   --ink: oklch(0.93 0.004 25);
   --ink-soft: oklch(0.72 0.008 25);
-  --ink-faint: oklch(0.55 0.01 25);
+  --ink-faint: oklch(0.635 0.01 25);
   --bg: oklch(0.185 0.006 25);
   --bg-raised: oklch(0.225 0.007 25);
   --bg-overlay: oklch(0.26 0.008 25);
@@ -50,6 +50,13 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --t-fast: 130ms;
   --t-med: 220ms;
+  /* overdue and errors: always red, whatever the accent */
+  --danger: oklch(0.63 0.17 27);
+  --danger-strong: oklch(0.68 0.19 27);
+  --danger-dim: oklch(0.45 0.11 27);
+  --danger-tint: oklch(0.63 0.17 27 / 0.12);
+  --danger-tint-strong: oklch(0.63 0.17 27 / 0.2);
+  --on-danger: oklch(0.15 0.02 27);
 }
 
 /* ---------- themes ----------
@@ -61,7 +68,7 @@
   /* brown & gold, after the Profs */
   --ink: oklch(0.93 0.008 85);
   --ink-soft: oklch(0.73 0.015 80);
-  --ink-faint: oklch(0.56 0.02 75);
+  --ink-faint: oklch(0.64 0.02 75);
   --bg: oklch(0.19 0.012 65);
   --bg-raised: oklch(0.23 0.014 65);
   --bg-overlay: oklch(0.265 0.016 65);
@@ -80,13 +87,19 @@
   --knob-on: oklch(0.2 0.03 75);
   /* warn shifts to orange so it can't be confused with the gold accent */
   --warn: oklch(0.74 0.13 60);
+  --danger: oklch(0.62 0.17 28);
+  --danger-strong: oklch(0.68 0.17 28);
+  --danger-dim: oklch(0.45 0.11 28);
+  --danger-tint: oklch(0.62 0.17 28 / 0.13);
+  --danger-tint-strong: oklch(0.62 0.17 28 / 0.21);
+  --on-danger: oklch(0.15 0.02 28);
 }
 
 :root[data-theme='slate'] {
   /* cool graphite with steel blue */
   --ink: oklch(0.93 0.005 250);
   --ink-soft: oklch(0.72 0.01 250);
-  --ink-faint: oklch(0.55 0.012 250);
+  --ink-faint: oklch(0.635 0.012 250);
   --bg: oklch(0.185 0.008 255);
   --bg-raised: oklch(0.225 0.01 255);
   --bg-overlay: oklch(0.26 0.012 255);
@@ -103,13 +116,19 @@
   --accent-glow: oklch(0.68 0.12 245 / 0.45);
   --on-accent: oklch(0.14 0.02 250);
   --knob-on: oklch(0.97 0.005 250);
+  --danger: oklch(0.62 0.16 25);
+  --danger-strong: oklch(0.68 0.17 25);
+  --danger-dim: oklch(0.45 0.1 25);
+  --danger-tint: oklch(0.62 0.16 25 / 0.13);
+  --danger-tint-strong: oklch(0.62 0.16 25 / 0.21);
+  --on-danger: oklch(0.14 0.02 25);
 }
 
 :root[data-theme='paper'] {
   /* light, for bright offices; the signal-red family stays */
   --ink: oklch(0.25 0.012 27);
   --ink-soft: oklch(0.42 0.012 27);
-  --ink-faint: oklch(0.55 0.012 27);
+  --ink-faint: oklch(0.508 0.012 27);
   --bg: oklch(0.975 0.003 60);
   --bg-raised: oklch(0.945 0.004 60);
   --bg-overlay: oklch(0.915 0.005 60);
@@ -117,24 +136,30 @@
   --line-soft: oklch(0.9 0.006 50);
   --bg-sidebar: oklch(0.955 0.004 60);
   --line-strong: oklch(0.75 0.012 50);
-  --accent: oklch(0.56 0.19 27);
+  --accent: oklch(0.53 0.19 27);
   --accent-strong: oklch(0.5 0.19 27);
   --accent-dim: oklch(0.75 0.09 27);
-  --accent-tint: oklch(0.56 0.19 27 / 0.09);
-  --accent-tint-strong: oklch(0.56 0.19 27 / 0.16);
-  --accent-flash: oklch(0.56 0.19 27 / 0.25);
-  --accent-glow: oklch(0.56 0.19 27 / 0.35);
+  --accent-tint: oklch(0.53 0.19 27 / 0.09);
+  --accent-tint-strong: oklch(0.53 0.19 27 / 0.16);
+  --accent-flash: oklch(0.53 0.19 27 / 0.25);
+  --accent-glow: oklch(0.53 0.19 27 / 0.35);
   --on-accent: oklch(0.985 0.005 27);
   --knob-on: oklch(0.985 0.005 27);
-  --ok: oklch(0.5 0.12 155);
-  --warn: oklch(0.55 0.11 80);
+  --ok: oklch(0.49 0.12 155);
+  --warn: oklch(0.51 0.11 80);
+  --danger: oklch(0.53 0.19 27);
+  --danger-strong: oklch(0.5 0.19 27);
+  --danger-dim: oklch(0.75 0.09 27);
+  --danger-tint: oklch(0.53 0.19 27 / 0.09);
+  --danger-tint-strong: oklch(0.53 0.19 27 / 0.16);
+  --on-danger: oklch(0.985 0.005 27);
 }
 
 :root[data-theme='notion'] {
   /* flat white and calm grays, for Notion muscle memory */
   --ink: #37352f;
-  --ink-soft: #73726e;
-  --ink-faint: #9b9a97;
+  --ink-soft: #52514d;
+  --ink-faint: #6e6d6b;
   --bg: #ffffff;
   --bg-raised: #ffffff;
   --bg-overlay: #f1f1ef;
@@ -142,26 +167,32 @@
   --line-soft: #ededec;
   --bg-sidebar: #f7f7f5;
   --line-strong: #d3d1cb;
-  --accent: #2383e2;
-  --accent-strong: #1b6ec2;
+  --accent: #006cc9;
+  --accent-strong: #00589f;
   --accent-dim: #8fc1ef;
-  --accent-tint: rgba(35, 131, 226, 0.1);
-  --accent-tint-strong: rgba(35, 131, 226, 0.18);
-  --accent-flash: rgba(35, 131, 226, 0.28);
-  --accent-glow: rgba(35, 131, 226, 0.3);
+  --accent-tint: rgba(0, 108, 201, 0.1);
+  --accent-tint-strong: rgba(0, 108, 201, 0.18);
+  --accent-flash: rgba(0, 108, 201, 0.28);
+  --accent-glow: rgba(0, 108, 201, 0.3);
   --on-accent: #ffffff;
   --knob-on: #ffffff;
   --ok: #0f7b6c;
-  --warn: #cb912f;
+  --warn: #996200;
   --r-ctl: 6px;
   --r-card: 8px;
+  --danger: #ce2a2f;
+  --danger-strong: #b3242a;
+  --danger-dim: #f0a8a8;
+  --danger-tint: rgba(206, 42, 47, 0.08);
+  --danger-tint-strong: rgba(206, 42, 47, 0.14);
+  --on-danger: #ffffff;
 }
 
 :root[data-theme='ios'] {
   /* grouped white cards on gray, Apple blue */
   --ink: #1c1c1e;
-  --ink-soft: #6c6c70;
-  --ink-faint: #aeaeb2;
+  --ink-soft: #4d4d51;
+  --ink-faint: #69696d;
   --bg: #f2f2f7;
   --bg-raised: #ffffff;
   --bg-overlay: #e9e9ee;
@@ -169,21 +200,27 @@
   --line-soft: #e5e5ea;
   --bg-sidebar: #ebebf0;
   --line-strong: #c7c7cc;
-  --accent: #007aff;
-  --accent-strong: #005ecb;
+  --accent: #0066cc;
+  --accent-strong: #00529f;
   --accent-dim: #7ab8ff;
-  --accent-tint: rgba(0, 122, 255, 0.1);
-  --accent-tint-strong: rgba(0, 122, 255, 0.18);
-  --accent-flash: rgba(0, 122, 255, 0.28);
-  --accent-glow: rgba(0, 122, 255, 0.3);
+  --accent-tint: rgba(0, 102, 204, 0.1);
+  --accent-tint-strong: rgba(0, 102, 204, 0.18);
+  --accent-flash: rgba(0, 102, 204, 0.28);
+  --accent-glow: rgba(0, 102, 204, 0.3);
   --on-accent: #ffffff;
   --knob-on: #ffffff;
-  --ok: #34c759;
-  --warn: #ff9500;
+  --ok: #067a2d;
+  --warn: #985400;
   --r-ctl: 10px;
   --r-card: 14px;
   --font-ui: 'SF Pro Text', 'Helvetica Neue', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
   --font-display: 'SF Pro Display', 'Helvetica Neue', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  --danger: #d70015;
+  --danger-strong: #b80012;
+  --danger-dim: #ff9b94;
+  --danger-tint: rgba(215, 0, 21, 0.08);
+  --danger-tint-strong: rgba(215, 0, 21, 0.14);
+  --on-danger: #ffffff;
 }
 
 :root,
@@ -200,20 +237,4 @@
 }
 :root {
   color-scheme: dark;
-}
-
-/* overdue is always red, even in the blue and gold themes, where the accent
-   would make it read as a link */
-:root {
-  --danger: oklch(0.7 0.18 25);
-  --danger-tint: oklch(0.7 0.18 25 / 0.14);
-}
-:root[data-theme='paper'],
-:root[data-theme='notion'] {
-  --danger: oklch(0.55 0.2 27);
-  --danger-tint: oklch(0.55 0.2 27 / 0.1);
-}
-:root[data-theme='ios'] {
-  --danger: #ff3b30;
-  --danger-tint: rgba(255, 59, 48, 0.1);
 }

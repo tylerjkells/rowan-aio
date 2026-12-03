@@ -291,7 +291,7 @@ export function ToolboxView(): React.JSX.Element {
 
   async function removeWithConfirm(kind: string, name: string, run: () => Promise<ToolboxData>): Promise<void> {
     const sure = await confirm({
-      title: `Remove ${kind} "${name}"?`,
+      title: `Remove ${kind} “${name}”?`,
       body: 'It is deleted from the Toolbox (your original file elsewhere is untouched).',
       confirmLabel: 'Remove',
       danger: true
