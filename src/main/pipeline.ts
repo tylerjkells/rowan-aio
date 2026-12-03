@@ -17,7 +17,14 @@ import { transcribe, meetingPrompt, vocabularyPrompt } from './whisper'
 import { summarizeTranscript } from './summarize'
 import { activeAiModel } from './ai'
 import { getSettings } from './settings'
-import { runVoiceEngine, saveVoiceRun, syncVoiceprints, voiceIdActive, type VoiceResult } from './voiceid'
+import {
+  runVoiceEngine,
+  saveVoicePart,
+  saveVoiceRun,
+  syncVoiceprints,
+  voiceIdActive,
+  type VoiceResult
+} from './voiceid'
 import { appendPartTranscript } from '../shared/resume'
 import type { Meeting, TranscriptSegment } from '../shared/types'
 
@@ -184,10 +191,12 @@ async function appendPart(id: string, part: PendingPart, prompt: string | undefi
   const onProgress = (percent: number): void => {
     meeting = update(meeting!, { stage: 'transcribing', progress: percent })
   }
+  const wav = join(part.dir, 'whisper-input.wav')
+  // the part's voices are found from its own audio, alongside its transcription
+  const voices = voiceIdActive() && existsSync(wav) ? startVoiceRun(wav) : null
   let segments: TranscriptSegment[] | null = null
   if (isCatchingUp(part.key)) segments = await collectLiveTranscript(part.key, onProgress)
   if (!segments) {
-    const wav = join(part.dir, 'whisper-input.wav')
     try {
       segments = existsSync(wav) ? await transcribe(wav, getSettings().whisperModel, onProgress, prompt) : []
     } catch (err) {
@@ -207,8 +216,11 @@ async function appendPart(id: string, part: PendingPart, prompt: string | undefi
     durationMs: Math.max(fresh.durationMs, Math.round(part.offsetMs + part.durationMs)),
     progress: undefined
   })
+  // its voices join the meeting's before its audio goes with the part
+  const named = await finishVoiceRun(id, voices, (m, result) => saveVoicePart(m, result, part.offsetMs))
+  if (voices && !named) return null // deleted while the engine ran
   removePart(part)
-  return next
+  return named ?? next
 }
 
 /**
@@ -233,11 +245,16 @@ function startVoiceRun(wav: string): VoiceRun {
 
 /**
  * Wait for a voice run, showing Identifying voices while it finishes, and
- * name the voices the voiceprint library knows. Never fails the meeting: an
+ * name the voices the voiceprint library knows (apply: how the run goes onto
+ * the meeting; a resumed part's joins the voices already there). Never fails the meeting: an
  * engine problem is noted on it and the summary goes ahead with the labels
  * it already had. Null when the meeting is gone.
  */
-async function finishVoiceRun(id: string, run: VoiceRun | null): Promise<Meeting | null> {
+async function finishVoiceRun(
+  id: string,
+  run: VoiceRun | null,
+  apply: (meeting: Meeting, result: VoiceResult) => Pick<Meeting, 'transcript' | 'voices'> = saveVoiceRun
+): Promise<Meeting | null> {
   if (!run) return null
   let meeting = readMeeting(id)
   if (!meeting?.transcript?.length) {
@@ -258,7 +275,7 @@ async function finishVoiceRun(id: string, run: VoiceRun | null): Promise<Meeting
   if (!fresh) return null
   try {
     if (result instanceof Error) throw result
-    meeting = update(fresh, { ...saveVoiceRun(fresh, result), stage: before, progress: undefined })
+    meeting = update(fresh, { ...apply(fresh, result), stage: before, progress: undefined })
     syncVoiceprints(meeting)
   } catch (err) {
     meeting = update(fresh, {
