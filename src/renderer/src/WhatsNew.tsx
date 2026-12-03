@@ -7,6 +7,12 @@ import { Overlay } from './ui'
  * history. scripts/whatsnew-notes.js reads this map for the GitHub release.
  */
 const NOTES: Record<string, string[]> = {
+  '0.52.0': [
+    'Pick up a recording that stopped too soon. If the PC died mid-meeting or the recording ended on its own by mistake, open the meeting and click Resume recording (or answer Still in the meeting? when Rowan asks). The new part joins the same meeting: the timer carries on, its transcript is added where the first part ended, the summary is rewritten, and Identify voices runs on the new part by itself.',
+    'A fresh coat across the app. Text is easier to read in every theme, overdue dates are always red, and the sidebar keeps Settings and New recording on screen in the default window size. The Planner board fits without scrolling sideways, menus work with the arrow keys and Escape, and the weekly digest closes with Escape.',
+    'Due dates like “next month” no longer land on next Monday; they mean the last day of next month.',
+    'Rowan on your iPhone is easier to read too, especially in the light themes. Ticket flags match the PC, callers read first name first, Planner dates read like Due Sat, and small links are easier to tap.'
+  ],
   '0.51.0': [
     'Copy for Google Docs sits beside Copy for Outlook in the status update, and on a past issue you’re viewing. Pasted into a Google Doc, the white text on the dark bands now shows instead of hiding behind a white highlight. Copy for Outlook is unchanged.'
   ],
