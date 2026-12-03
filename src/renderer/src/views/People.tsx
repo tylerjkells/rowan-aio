@@ -708,8 +708,8 @@ export function PeopleView({
         <div className="empty-state">
           <h2>Nobody yet</h2>
           <p>
-            People collect here from your meetings — action-item owners, named speakers, calendar
-            attendees — or add them yourself to build the org directory.
+            People collect here from your meetings (action-item owners, named speakers, calendar
+            attendees) or add them yourself to build the org directory.
           </p>
           <div className="empty-state-actions">
             <button className="btn btn-primary" onClick={() => setEditing('new')}>

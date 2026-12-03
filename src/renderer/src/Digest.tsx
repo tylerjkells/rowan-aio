@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { WeeklyDigest } from '../../shared/types'
-import { formatDuration, formatWhen, isOverdue } from './ui'
+import { dueTone, formatDuration, formatWhen } from './ui'
 
 /** yyyy-mm-dd of this week's Monday: the "seen it this week" key */
 function mondayKey(d = new Date()): string {
@@ -131,7 +131,7 @@ export function Digest({
                       <li key={`${item.meetingId}-${item.index}`}>
                         {item.task}
                         {item.due && (
-                          <span className={`action-due digest-due ${isOverdue(item) ? 'overdue' : ''}`}>
+                          <span className={`action-due digest-due ${dueTone(item)}`}>
                             {item.due}
                           </span>
                         )}{' '}
@@ -154,7 +154,7 @@ export function Digest({
                     {digest.aging.map((item) => (
                       <li key={`${item.meetingId}-${item.index}`}>
                         {item.task}
-                        {item.owner && <span className="digest-when"> — {item.owner}</span>}{' '}
+                        {item.owner && <span className="digest-when"> ({item.owner})</span>}{' '}
                         <button
                           className="link-btn digest-src"
                           onClick={() => go(() => onOpenMeeting(item.meetingId))}

@@ -407,8 +407,8 @@ export function ToolboxView(): React.JSX.Element {
           <div className="empty-state">
             <h2>No guides yet</h2>
             <p>
-              Upload the Word docs you have Claude write — step-by-step guides for Tableau
-              dashboards, Excel reports, anything — and read them here with one-click copying of
+              Upload the Word docs you have Claude write (step-by-step guides for Tableau
+              dashboards, Excel reports, anything) and read them here with one-click copying of
               every step, formula, and LOD calc.
             </p>
             <button className="btn btn-primary" onClick={addGuide}>
@@ -445,8 +445,8 @@ export function ToolboxView(): React.JSX.Element {
           <div className="empty-state">
             <h2>No images yet</h2>
             <p>
-              Keep the images you reuse across dashboards — Rowan logos, home icons, download
-              buttons — and copy any of them to the clipboard, ready to paste into Tableau.
+              Keep the images you reuse across dashboards (Rowan logos, home icons, download
+              buttons) and copy any of them to the clipboard, ready to paste into Tableau.
             </p>
             <button
               className="btn btn-primary"
@@ -500,8 +500,8 @@ export function ToolboxView(): React.JSX.Element {
           <div className="empty-state">
             <h2>No files yet</h2>
             <p>
-              Store your starting templates here — the Tableau workbook you begin every dashboard
-              from, report shells, anything — and save a fresh copy out whenever you need one.
+              Store your starting templates here (the Tableau workbook you begin every dashboard
+              from, report shells, anything) and save a fresh copy out whenever you need one.
             </p>
             <button
               className="btn btn-primary"
@@ -550,7 +550,7 @@ export function ToolboxView(): React.JSX.Element {
           <div className="empty-state">
             <h2>No queries yet</h2>
             <p>
-              Save the SQL you keep reaching for — extracts, joins, the directory export — named
+              Save the SQL you keep reaching for (extracts, joins, the directory export), named
               and noted, with the whole statement one click from your clipboard.
             </p>
             <button className="btn btn-primary" onClick={() => setEditingQuery('new')}>

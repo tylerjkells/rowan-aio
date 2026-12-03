@@ -22,7 +22,7 @@ export function PrepBody({
               <button
                 key={f.id}
                 className="prep-thumb"
-                title={`${f.name} — open`}
+                title={`Open ${f.name}`}
                 onClick={() => window.scribe.prep.openFile(eventId, f.id)}
               >
                 <img src={`scribe-media://prep/${f.file}`} alt={f.name} />
@@ -117,7 +117,7 @@ export function PrepDialog({
           {title} <span className="prep-when">· {when}</span>
         </p>
         <label className="pd-field">
-          <span>What to have ready (just for you — not part of any summary)</span>
+          <span>What to have ready (just for you, not part of any summary)</span>
           <textarea
             className="text-input pd-notes prep-input"
             value={text}

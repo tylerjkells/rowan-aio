@@ -135,7 +135,7 @@ export async function autoLinkThumb(
     if (image.isEmpty() || isBlank(image)) {
       return {
         error:
-          'Captured a blank page — it may need a login or render too slowly. Use “Choose image…” with your own screenshot instead.'
+          'Captured a blank page. It may need a login or render too slowly. Use “Choose image…” with your own screenshot instead.'
       }
     }
     const jpeg = image.resize({ width: 800 }).toJPEG(82)

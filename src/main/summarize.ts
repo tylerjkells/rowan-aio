@@ -256,7 +256,7 @@ export async function summarizeTranscript(
   } catch {
     throw new Error(
       response.stop === 'max_tokens'
-        ? 'The summary ran past the output limit — usually a very long or repetitive transcript. Try trimming stray segments from the end of the transcript, then regenerate.'
+        ? 'The summary ran past the output limit, usually because of a very long or repetitive transcript. Try trimming stray segments from the end of the transcript, then regenerate.'
         : 'The model returned a malformed summary. Regenerating usually fixes this.'
     )
   }

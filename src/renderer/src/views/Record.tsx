@@ -270,6 +270,9 @@ export function RecordView({
         <button className="big-record" onClick={() => begin()} aria-label="Start recording">
           <MicIcon />
         </button>
+        <span className="big-record-caption" aria-hidden="true">
+          Start recording
+        </span>
         {prepNote && (
           <div className="rec-prep">
             <span className="rec-prep-label">Before the meeting</span>

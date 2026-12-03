@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { SeriesData } from '../../../shared/types'
-import { BackIcon, formatDuration, formatWhen, isOverdue } from '../ui'
+import { BackIcon, dueTone, formatDuration, formatWhen } from '../ui'
 
 /** the running narrative of one recurring meeting */
 export function SeriesView({
@@ -81,7 +81,7 @@ export function SeriesView({
                       <span className="owner-btn series-owner">{item.owners.join(' + ')}</span>
                     )}
                     {item.due && (
-                      <span className={`action-due ${isOverdue(item) ? 'overdue' : ''}`}>
+                      <span className={`action-due ${dueTone(item)}`}>
                         {item.due}
                       </span>
                     )}

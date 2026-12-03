@@ -104,10 +104,10 @@ export function MailGuideDialog({ onClose }: { onClose: () => void }): React.JSX
             <code>/Apps/Rowan/out</code>. Then four actions:
           </p>
           <p>
-            <strong>Get file content</strong> — File: the trigger&rsquo;s <code>Identifier</code>.
+            <strong>Get file content</strong>. File: the trigger&rsquo;s <code>Identifier</code>.
           </p>
           <p>
-            <strong>Parse JSON</strong> — Content must be an expression, not the dynamic
+            <strong>Parse JSON</strong>: Content must be an expression, not the dynamic
             token, because the connector hands back binary whatever the file extension says:
           </p>
           <Snippet text="json(base64ToString(body('Get_file_content')?['$content']))" />
@@ -119,7 +119,7 @@ export function MailGuideDialog({ onClose }: { onClose: () => void }): React.JSX
             on any draft where one isn&rsquo;t.
           </p>
           <p>
-            <strong>Create reply</strong> — connector{' '}
+            <strong>Create reply</strong>: connector{' '}
             <strong>HTTP with Microsoft Entra ID (preauthorized)</strong>, action{' '}
             <em>Invoke an HTTP request</em>. The first time, it asks for a connection: put{' '}
             <code>https://graph.microsoft.com</code> in <em>both</em> the Entra ID Resource
@@ -132,32 +132,32 @@ export function MailGuideDialog({ onClose }: { onClose: () => void }): React.JSX
             name, and Power Automate turns the space into an underscore behind the scenes.
           </p>
           <p>
-            <strong>Fill reply</strong> — a second <em>Invoke an HTTP request</em>. Method{' '}
+            <strong>Fill reply</strong>: a second <em>Invoke an HTTP request</em>. Method{' '}
             <strong>PATCH</strong>, one header (<code>Content-Type</code> /{' '}
             <code>application/json</code>), and this URL:
           </p>
           <Snippet text="concat('https://graph.microsoft.com/v1.0/me/messages/', encodeUriComponent(body('Create_reply')?['id']))" />
           <p>
-            And the Body box, which has to go on the <em>expression</em> tab — this builds
-            an object rather than typing out JSON:
+            And the Body box, which has to go on the <em>expression</em> tab (this builds
+            an object rather than typing out JSON):
           </p>
           <Snippet text={PATCH_BODY} />
           <p className="guide-why">
             Written as literal JSON with the reply dropped into a string, this fails on the
             first real email. Message HTML is full of double quotes, and each one closes the
-            string early — Graph answers 400, &ldquo;unable to read JSON request
+            string early. Graph answers 400, &ldquo;unable to read JSON request
             payload&rdquo;. Building the object with <code>setProperty</code> hands the
             escaping to Power Automate, which gets it right.
           </p>
           <p className="guide-why">
             <code>createReply</code> makes an empty draft that is already inside the
             conversation, already addressed, with the original quoted underneath. The PATCH
-            drops your reply in above it. The Outlook connector cannot do this — its draft
+            drops your reply in above it. The Outlook connector cannot do this. Its draft
             action builds a brand new message, which is why replies used to land detached
             from the thread they answered.
           </p>
           <p>
-            <strong>Delete file</strong> — the trigger&rsquo;s <code>Identifier</code> again.
+            <strong>Delete file</strong>: the trigger&rsquo;s <code>Identifier</code> again.
             Skip this and the folder fills up and every rerun makes a duplicate draft.
           </p>
           <p className="guide-why">
@@ -172,8 +172,8 @@ export function MailGuideDialog({ onClose }: { onClose: () => void }): React.JSX
           <h4>4. Point Rowan at the folder</h4>
           <p>
             Back in Settings → Mail → <strong>Choose mail folder</strong>, and pick{' '}
-            <code>OneDrive - Rowan University\Apps\Rowan</code> — the folder that{' '}
-            <em>contains</em> <code>in</code>, not <code>in</code> itself.
+            <code>OneDrive - Rowan University\Apps\Rowan</code> (the folder that{' '}
+            <em>contains</em> <code>in</code>, not <code>in</code> itself).
           </p>
           <p>Send yourself a test email. It should appear on the Mail page within a minute.</p>
         </section>
@@ -187,14 +187,14 @@ export function MailGuideDialog({ onClose }: { onClose: () => void }): React.JSX
           <p>
             Open a new message in Outlook, select the signature, copy it, and paste it into
             the <strong>Signature</strong> box under Settings → Mail. The formatting comes
-            across with it — the clipboard carries Outlook&rsquo;s own HTML alongside the
+            across with it: the clipboard carries Outlook&rsquo;s own HTML alongside the
             plain text.
           </p>
           <p className="guide-why">
             Images are dropped on purpose. A pasted logo arrives as a reference to a
             temporary file on this PC, which resolves to nothing by the time the draft
-            reaches Outlook, so the choice was a broken image or none. Everything else —
-            fonts, colours, sizes, links — survives.
+            reaches Outlook, so the choice was a broken image or none. Everything else
+            (fonts, colours, sizes, links) survives.
           </p>
           <p>
             Worth reading what lands in the box rather than trusting it. Signatures get
@@ -210,35 +210,35 @@ export function MailGuideDialog({ onClose }: { onClose: () => void }): React.JSX
           </p>
           <ul className="guide-list-plain">
             <li>
-              <strong>Nothing arrives in Rowan</strong> — check the folder in File Explorer.
+              <strong>Nothing arrives in Rowan</strong>: check the folder in File Explorer.
               Files there but not in Rowan usually means the folder is set to cloud-only;
               redo the &ldquo;Always keep on this device&rdquo; step.
             </li>
             <li>
-              <strong>&ldquo;must be of type JSON … was of type application/octet-stream&rdquo;</strong> —
+              <strong>&ldquo;must be of type JSON … was of type application/octet-stream&rdquo;</strong>:
               Parse JSON is reading the raw dynamic token. Use the{' '}
               <code>base64ToString</code> expression above.
             </li>
             <li>
-              <strong>&ldquo;schema validation failed&rdquo;</strong> — a field the schema
+              <strong>&ldquo;schema validation failed&rdquo;</strong>: a field the schema
               demands is missing, usually because the file was written by an older version of
               Rowan. Re-copy the schema above, which only requires the fields that are always
               present.
             </li>
             <li>
-              <strong>404 from Create reply</strong> — Exchange changes a message&rsquo;s id
+              <strong>404 from Create reply</strong>: Exchange changes a message&rsquo;s id
               when it moves between folders, so a reply drafted long after the mail was
               filed away can point at an id that no longer exists. Answering from the Mail
               page while the message is still in the Inbox avoids it.
             </li>
             <li>
-              <strong>&ldquo;Unable to read JSON request payload&rdquo; on Fill reply</strong>{' '}
-              — the Body box holds literal JSON instead of the{' '}
+              <strong>&ldquo;Unable to read JSON request payload&rdquo; on Fill reply</strong>:
+              the Body box holds literal JSON instead of the{' '}
               <code>setProperty</code> expression above. Quotes inside the message HTML break
               a hand-written payload every time.
             </li>
             <li>
-              <strong>The reply is empty, or the quoted history is missing</strong> — the
+              <strong>The reply is empty, or the quoted history is missing</strong>: the
               PATCH is naming the previous action wrongly. It has to be{' '}
               <code>Create_reply</code>, underscore and all, matching whatever the action is
               actually called.

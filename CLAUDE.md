@@ -40,6 +40,14 @@ Do all of these together:
    report the outcome; a red run is yours to fix.
    (An older note here said dispatching got a 403; that is no longer true.)
 
+## UI
+
+Desktop styling goes through the tokens in `src/renderer/src/styles.css`
+(colour, type scale, space, radius, layers), documented in docs/DESIGN.md.
+Use them instead of raw values, keep text at 4.5:1 contrast in all six
+themes, use `--danger` (not the accent) for errors and overdue, and write
+UI copy without em dashes.
+
 ## Sync hub
 
 Sync (`src/main/sync/`, docs/SYNC.md) talks to the Supabase project

@@ -176,7 +176,7 @@ export function AutoEndWatch({
   return (
     <div className="autoend-prompt" role="alertdialog" aria-live="assertive">
       <span className="digest-prompt-text">
-        <strong>Stopping this recording in {seconds}s</strong> — {why}.
+        <strong>Stopping this recording in {seconds}s</strong>: {why}.
       </span>
       <button className="btn btn-ghost" onClick={() => holdOff(pending.reason)}>
         Keep recording

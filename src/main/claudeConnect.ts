@@ -97,7 +97,7 @@ export function connectClaude(): ClaudeConnection {
   }
   if (claudeIsRunning()) {
     throw new Error(
-      'Quit Claude Desktop first (tray icon → Quit) — it rewrites its config file on exit and would erase this connection. Then connect here, then start Claude Desktop.'
+      'Quit Claude Desktop first (tray icon → Quit). It rewrites its config file on exit and would erase this connection. Then connect here, then start Claude Desktop.'
     )
   }
   if (!existsSync(bundledServerPath())) {

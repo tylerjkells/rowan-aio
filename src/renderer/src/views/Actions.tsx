@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ActionRollupItem } from '../../../shared/types'
 import { isOpenAction, isSnoozed, RECENT_DAYS, todayIso } from '../../../shared/actions'
-import { DueEditor, formatWhen, isOverdue, OwnerEditor, useConfirm } from '../ui'
+import { DueEditor, dueTone, formatWhen, isOverdue, OwnerEditor, useConfirm } from '../ui'
 import { ClickupPushDialog } from '../ClickupPush'
 
 /**
@@ -532,7 +532,7 @@ export function ActionsView({ onOpen }: { onOpen: (id: string) => void }): React
         <span className="ai-task">{item.task}</span>
         <span className="ai-meta">
           {item.owners.length > 0 && <span className="ai-owner-plain">{item.owners.join(' + ')}</span>}
-          {item.due && <span className={`action-due ${isOverdue(item) ? 'overdue' : ''}`}>{item.due}</span>}
+          {item.due && <span className={`action-due ${dueTone(item)}`}>{item.due}</span>}
         </span>
       </div>
       <span className="ai-actions shown">

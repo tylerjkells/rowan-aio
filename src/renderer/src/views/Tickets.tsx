@@ -457,7 +457,7 @@ function MyTickets({
   const rail = (
     <aside className="cuc-rail">
       <button
-        className="btn btn-primary cuc-new"
+        className="btn cuc-new"
         onClick={() => setUpdating(true)}
         title="Bring in your latest ticket list from ServiceNow"
       >

@@ -112,7 +112,7 @@ export function BulkImportView({ onDone }: { onDone: () => void }): React.JSX.El
           <p className="hint import-hint">
             {progress.imported.length} meeting{progress.imported.length === 1 ? '' : 's'} added
             {progress.phase === 'cancelled' ? ' before you cancelled' : ''}. They are in the
-            library now — summaries land as each one finishes.
+            library now. Summaries land as each one finishes.
           </p>
         ) : (
           <p className="hint import-hint">
@@ -164,7 +164,7 @@ export function BulkImportView({ onDone }: { onDone: () => void }): React.JSX.El
     return (
       <>
         <p className="hint import-hint">
-          Bring in a whole pile of meetings at once — a Notion export, or any folder of{' '}
+          Bring in a whole pile of meetings at once: a Notion export, or any folder of{' '}
           <code>.md</code> / <code>.txt</code> transcripts. In Notion: open the database (or the
           page holding your meetings) → <strong>⋯</strong> → <strong>Export</strong> → format{' '}
           <strong>Markdown &amp; CSV</strong>, include subpages, then hand the downloaded{' '}
@@ -198,7 +198,7 @@ export function BulkImportView({ onDone }: { onDone: () => void }): React.JSX.El
         {counts.duplicate > 0 && ` · ${counts.duplicate} already in your library`}
         {counts.empty > 0 && ` · ${counts.empty} too short to be a meeting`}
         {counts.weakDate > 0 &&
-          ` · ${counts.weakDate} with no date in the page — check those rows`}
+          ` · ${counts.weakDate} with no date in the page (check those rows)`}
         . Each one is summarized like a recording, so expect roughly a cent or two per meeting on
         your Claude key.
       </p>

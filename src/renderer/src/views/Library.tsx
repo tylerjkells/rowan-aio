@@ -343,8 +343,8 @@ function CalendarView({
             aria-checked={showSchedule}
             title={
               showSchedule
-                ? 'Showing your full schedule — click for recordings only'
-                : 'Showing recordings only — click to include your full schedule'
+                ? 'Showing your full schedule (click for recordings only)'
+                : 'Showing recordings only (click to include your full schedule)'
             }
             onClick={toggleSchedule}
           >
@@ -411,7 +411,7 @@ function CalendarView({
                     `${e.title}${e.location ? ` · ${e.location}` : ''}` +
                     (prep[e.id]
                       ? `\n\nPrep: ${prep[e.id].text || `${prep[e.id].files.length} attachment(s)`}`
-                      : ' — click to add prep notes')
+                      : ' (click to add prep notes)')
                   }
                 >
                   <span className="calendar-event-time">

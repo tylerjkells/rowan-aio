@@ -9,9 +9,11 @@ import {
   formatDuration,
   formatWhen,
   isOverdue,
+  MenuButton,
   OwnerEditor,
   StageBadge,
-  useConfirm
+  useConfirm,
+  useMenu
 } from '../ui'
 import { parseDueDate } from '../../../shared/dates'
 import { ClickupPushDialog } from '../ClickupPush'
@@ -842,7 +844,7 @@ export function MeetingView({
             onClick={() => setEditingAttendees(true)}
             title={
               meeting.attendees && meeting.attendees.length > 0
-                ? `${meeting.attendees.join(', ')} — click to edit`
+                ? `${meeting.attendees.join(', ')} (click to edit)`
                 : 'Set who was in this meeting'
             }
           >
@@ -898,20 +900,6 @@ export function MeetingView({
                 Follow-up email
               </button>
             )}
-            {hasContent && (
-              <>
-                <button className="btn" onClick={exportMd}>
-                  Export Markdown
-                </button>
-                <button
-                  className="btn"
-                  onClick={copyLink}
-                  title="A link that opens this meeting in Rowan AIO. Paste it into OneNote, a task, or a chat to yourself."
-                >
-                  {linkCopied ? 'Copied ✓' : 'Copy link'}
-                </button>
-              </>
-            )}
             {meeting.summary && (
               <button
                 className={`btn ${editingSummary ? 'btn-primary' : ''}`}
@@ -927,6 +915,24 @@ export function MeetingView({
                 onRegenerate={(model, label) => regenerate(model, label)}
                 onInstructions={() => setInstructionsOpen(true)}
               />
+            )}
+            {hasContent && (
+              <MenuButton
+                label="More"
+                items={[
+                  { label: 'Export Markdown', onSelect: exportMd },
+                  {
+                    label: 'Copy link',
+                    onSelect: copyLink,
+                    title: 'A link that opens this meeting in Rowan AIO. Paste it into OneNote, a task, or a chat to yourself.'
+                  }
+                ]}
+              />
+            )}
+            {linkCopied && (
+              <span className="field-note ok" role="status">
+                Link copied
+              </span>
             )}
             {exportedTo && (
               <span className="field-note ok" role="status">
@@ -1086,7 +1092,7 @@ export function MeetingView({
                 return listed ? `${n} · ${listed} on your list` : `${n}`
               })()}
             >
-              <div>
+              <div className="action-list">
                 {meeting.summary.actionItems.map((a, i) => (
                   <div
                     className={`action-item ${a.done ? 'done' : ''} ${a.dismissed ? 'dismissed' : ''}`}
@@ -1207,45 +1213,52 @@ export function MeetingView({
             </Collapse>
           )}
 
-          {meeting.summary.topics?.map((topic, ti) =>
-            editingSummary ? (
-              <section className="section" key={ti}>
-                <div className="collapse-head topic sum-topic-head">
-                  <EditableText
-                    value={topic.heading}
-                    placeholder="Section heading (clear it and its notes to remove the section)"
-                    onSave={(heading) =>
-                      editSummary({
-                        topics: meeting.summary!.topics!.map((t, j) =>
-                          j === ti ? { ...t, heading } : t
-                        )
-                      })
-                    }
-                  />
-                </div>
-                <div className="collapse-body">
-                  <EditableList
-                    items={topic.notes}
-                    addLabel="Add a note"
-                    onSave={(notes) =>
-                      editSummary({
-                        topics: meeting.summary!.topics!.map((t, j) =>
-                          j === ti ? { ...t, notes } : t
-                        )
-                      })
-                    }
-                  />
-                </div>
-              </section>
-            ) : (
-              <Collapse label={topic.heading} topic key={ti}>
-                <ul className="point-list">
-                  {topic.notes.map((n, i) => (
-                    <li key={i}>{n}</li>
-                  ))}
-                </ul>
-              </Collapse>
-            )
+          {meeting.summary.topics && meeting.summary.topics.length > 0 && (
+            <Collapse
+              label="Discussion"
+              meta={`${meeting.summary.topics.length} ${meeting.summary.topics.length === 1 ? 'topic' : 'topics'}`}
+            >
+            {meeting.summary.topics.map((topic, ti) =>
+              editingSummary ? (
+                <section className="section" key={ti}>
+                  <div className="collapse-head topic sum-topic-head">
+                    <EditableText
+                      value={topic.heading}
+                      placeholder="Section heading (clear it and its notes to remove the section)"
+                      onSave={(heading) =>
+                        editSummary({
+                          topics: meeting.summary!.topics!.map((t, j) =>
+                            j === ti ? { ...t, heading } : t
+                          )
+                        })
+                      }
+                    />
+                  </div>
+                  <div className="collapse-body">
+                    <EditableList
+                      items={topic.notes}
+                      addLabel="Add a note"
+                      onSave={(notes) =>
+                        editSummary({
+                          topics: meeting.summary!.topics!.map((t, j) =>
+                            j === ti ? { ...t, notes } : t
+                          )
+                        })
+                      }
+                    />
+                  </div>
+                </section>
+              ) : (
+                <Collapse label={topic.heading} topic key={ti}>
+                  <ul className="point-list">
+                    {topic.notes.map((n, i) => (
+                      <li key={i}>{n}</li>
+                    ))}
+                  </ul>
+                </Collapse>
+              )
+            )}
+            </Collapse>
           )}
 
           {editingSummary && meeting.summary.topics && (
@@ -1359,7 +1372,7 @@ export function MeetingView({
                 )}
                 {transcriptEdited && meeting.summary && (
                   <span className="field-note ok" role="status">
-                    Transcript changed — use Regenerate summary to update the notes.
+                    Transcript changed. Use Regenerate summary to update the notes.
                   </span>
                 )}
               </div>
@@ -1736,7 +1749,7 @@ function EmailDraft({
           />
           {unmatched.length > 0 && (
             <p className="field-note">
-              No email on file for {unmatched.join(', ')} — add one on their People page, or type
+              No email on file for {unmatched.join(', ')}. Add one on their People page, or type
               it here.
             </p>
           )}
@@ -1772,7 +1785,7 @@ function EmailDraft({
       {error && <p className="field-note error">{error}</p>}
       {queued && (
         <p className="field-note ok">
-          Filed. It becomes a draft in Outlook within about a minute — review and send it from
+          Filed. It becomes a draft in Outlook within about a minute. Review and send it from
           there.
         </p>
       )}
@@ -1840,7 +1853,7 @@ function NotesEditor({
     <div className="notes-editor">
       <textarea
         className="text-input notes-input"
-        placeholder="Notes typed during the meeting land here — you can also add them after the fact."
+        placeholder="Notes typed during the meeting land here. You can also add them after the fact."
         value={draft}
         autoFocus={!!meeting.notes}
         onChange={(e) => setDraft(e.target.value)}
@@ -1848,7 +1861,7 @@ function NotesEditor({
         aria-label="Meeting notes"
       />
       <p className="opt-desc">
-        Notes are folded into the summary — regenerate it after big edits.
+        Notes are folded into the summary. Regenerate it after big edits.
       </p>
     </div>
   )
@@ -1881,19 +1894,12 @@ function RegenerateButton({
   const [open, setOpen] = useState(false)
   const [lineup, setLineup] = useState<ClaudeLineup>(CLAUDE_FALLBACK)
   const wrapRef = useRef<HTMLSpanElement>(null)
+  const arrowRef = useRef<HTMLButtonElement>(null)
+  useMenu(open, () => setOpen(false), wrapRef, arrowRef)
 
   useEffect(() => {
     if (provider === 'claude') window.scribe.ai.claudeModels().then(setLineup)
   }, [provider])
-
-  useEffect(() => {
-    if (!open) return
-    const close = (e: MouseEvent): void => {
-      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('mousedown', close)
-    return () => document.removeEventListener('mousedown', close)
-  }, [open])
 
   return (
     <span className="split-btn" ref={wrapRef}>
@@ -1907,13 +1913,15 @@ function RegenerateButton({
         Regenerate summary
       </button>
       <button
+        ref={arrowRef}
         className="btn split-btn-arrow"
         aria-label="Regenerate with a specific model"
+        aria-haspopup="menu"
         aria-expanded={open}
         title="Regenerate this meeting with a specific model"
         onClick={() => setOpen(!open)}
       >
-        ▾
+        <ChevronIcon />
       </button>
       {open && (
         <div className="split-menu" role="menu">
