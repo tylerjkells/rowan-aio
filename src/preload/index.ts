@@ -5,6 +5,8 @@ import type {
   ActionRollupItem,
   AppSettings,
   AutoEndReason,
+  RecoveredOffer,
+  ResumeCheck,
   BrandData,
   BulkProgress,
   BulkScan,
@@ -184,7 +186,15 @@ const api = {
   },
   rec: {
     begin: (mode: RecordingMode): Promise<string> => ipcRenderer.invoke('rec:begin', mode),
+    /** whether a stopped meeting can be recorded into some more (and why not) */
+    canResume: (id: string): Promise<ResumeCheck> => ipcRenderer.invoke('rec:canResume', id),
+    /** carry on recording a meeting that stopped; baseMs is where it left off */
+    resume: (id: string): Promise<{ id: string; baseMs: number }> => ipcRenderer.invoke('rec:resume', id),
+    /** recordings rescued after the app closed unexpectedly, cut off recently enough to offer to resume */
+    recovered: (): Promise<RecoveredOffer[]> => ipcRenderer.invoke('rec:recovered'),
     pcm: (id: string, chunk: ArrayBuffer): void => ipcRenderer.send('rec:pcm', id, chunk),
+    /** the playback recording as it records, kept on disk in case the app dies */
+    webm: (id: string, chunk: ArrayBuffer): void => ipcRenderer.send('rec:webm', id, chunk),
     finish: (
       id: string,
       webm: ArrayBuffer,

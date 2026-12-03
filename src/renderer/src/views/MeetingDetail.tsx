@@ -449,6 +449,9 @@ function AudioPlayer({
 export function MeetingView({
   id,
   focusMs,
+  recordingId,
+  onResume,
+  onShowRecording,
   onBack,
   onDeleted,
   onOpenSeries
@@ -456,6 +459,11 @@ export function MeetingView({
   id: string
   /** transcript moment to scroll to and highlight (from an Ask citation) */
   focusMs?: number
+  /** the meeting recording right now, if any */
+  recordingId: string | null
+  /** carry on recording this meeting; rejects with a reason to show */
+  onResume: (id: string) => Promise<void>
+  onShowRecording: () => void
   onBack: () => void
   onDeleted: () => void
   onOpenSeries: (title: string) => void
@@ -536,6 +544,26 @@ export function MeetingView({
     window.scribe.meetings.audioHere(meeting.id).then(setAudioHere)
   }, [meeting])
 
+  // a recording that stopped recently (on this PC) can be carried on
+  const [resumable, setResumable] = useState(false)
+  const [resuming, setResuming] = useState(false)
+  const [resumeError, setResumeError] = useState<string | null>(null)
+  useEffect(() => {
+    setResumeError(null)
+    if (!meeting || meeting.mode === 'imported' || !meeting.hasAudio) {
+      setResumable(false)
+      return
+    }
+    let live = true
+    window.scribe.rec
+      .canResume(meeting.id)
+      .then((c) => live && setResumable(c.ok))
+      .catch(() => live && setResumable(false))
+    return () => {
+      live = false
+    }
+  }, [meeting?.id, meeting?.mode, meeting?.hasAudio, meeting?.durationMs, recordingId]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // jump to the cited moment when opened from an Ask citation
   const transcriptLoaded = (meeting?.transcript?.length ?? 0) > 0
   useEffect(() => {
@@ -600,6 +628,19 @@ export function MeetingView({
     if (path) {
       setExportedTo(path)
       setTimeout(() => setExportedTo(null), 4000)
+    }
+  }
+
+  async function resume(): Promise<void> {
+    if (!meeting || resuming) return
+    setResuming(true)
+    setResumeError(null)
+    try {
+      await onResume(meeting.id)
+    } catch (err) {
+      setResumeError(err instanceof Error ? err.message : 'Could not resume the recording.')
+    } finally {
+      setResuming(false)
     }
   }
 
@@ -748,6 +789,9 @@ export function MeetingView({
 
   const audible = meeting.hasAudio && audioHere
   const linkable = audible
+  const hasContent = !!meeting.summary || (meeting.transcript?.length ?? 0) > 0
+  const recordingHere = recordingId === meeting.id
+  const showResume = resumable && !recordingHere
   const speakerColors = speakerColorMap(meeting.transcript)
 
   return (
@@ -823,8 +867,23 @@ export function MeetingView({
           <StageBadge stage={meeting.stage} progress={meeting.progress} />
         </div>
         <TagRow meeting={meeting} onSaved={setMeeting} />
-        {(meeting.summary || (meeting.transcript && meeting.transcript.length > 0)) && (
+        {(hasContent || showResume) && (
           <div className="toolbar-row">
+            {showResume && (
+              <button
+                className="btn"
+                onClick={resume}
+                disabled={resuming || recordingId !== null}
+                title={
+                  recordingId !== null
+                    ? 'Stop the current recording first'
+                    : 'Carry on recording this meeting. The new audio and transcript are added to the end, and the summary is rewritten to cover all of it.'
+                }
+              >
+                <span className="resume-dot" aria-hidden="true" />
+                {resuming ? 'Starting…' : 'Resume recording'}
+              </button>
+            )}
             {meeting.summary && (
               <button className="btn" onClick={copySummary}>
                 {copied ? 'Copied ✓' : 'Copy summary'}
@@ -839,16 +898,20 @@ export function MeetingView({
                 Follow-up email
               </button>
             )}
-            <button className="btn" onClick={exportMd}>
-              Export Markdown
-            </button>
-            <button
-              className="btn"
-              onClick={copyLink}
-              title="A link that opens this meeting in Rowan AIO. Paste it into OneNote, a task, or a chat to yourself."
-            >
-              {linkCopied ? 'Copied ✓' : 'Copy link'}
-            </button>
+            {hasContent && (
+              <>
+                <button className="btn" onClick={exportMd}>
+                  Export Markdown
+                </button>
+                <button
+                  className="btn"
+                  onClick={copyLink}
+                  title="A link that opens this meeting in Rowan AIO. Paste it into OneNote, a task, or a chat to yourself."
+                >
+                  {linkCopied ? 'Copied ✓' : 'Copy link'}
+                </button>
+              </>
+            )}
             {meeting.summary && (
               <button
                 className={`btn ${editingSummary ? 'btn-primary' : ''}`}
@@ -881,6 +944,25 @@ export function MeetingView({
           onChange={setEmailDraft}
           onClose={() => setEmailDraft(null)}
         />
+      )}
+
+      {recordingHere && (
+        <div className="stage-banner">
+          <span className="resume-dot live" aria-hidden="true" />
+          <span className="stage-banner-text">
+            Recording more of this meeting. It is added to the end when you stop.
+          </span>
+          <span className="stage-banner-actions">
+            <button className="btn" onClick={onShowRecording}>
+              Back to the recording
+            </button>
+          </span>
+        </div>
+      )}
+      {resumeError && (
+        <div className="stage-banner error" role="alert">
+          {resumeError}
+        </div>
       )}
 
       {audible && (

@@ -11971,3 +11971,50 @@ button.tkr-hbar:focus-visible {
   margin-top: 4px;
   font-size: 12px;
 }
+
+/* ---------- resuming a stopped recording ---------- */
+
+.resume-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.resume-dot.live {
+  animation: pulse 1.6s var(--ease-out) infinite;
+}
+
+.resume-offer {
+  max-width: min(760px, calc(100vw - 280px));
+}
+
+.resume-offer .digest-prompt-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.resume-offer .btn {
+  flex: none;
+  white-space: nowrap;
+}
+
+.btn-primary .resume-dot {
+  background: currentColor;
+}
+
+.resume-offer-error {
+  display: block;
+  margin-top: var(--s1);
+}
+
+.rec-resumed {
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resume-dot.live {
+    animation: none;
+  }
+}

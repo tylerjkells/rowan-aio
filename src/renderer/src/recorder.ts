@@ -24,15 +24,19 @@ const SILENCE_LEVEL = 0.02
 const SILENCE_SAMPLE_MS = 500
 
 export interface RecorderHandles {
-  /** live meeting id assigned by the main process */
+  /** live meeting id assigned by the main process (a resumed meeting keeps its own) */
   id: string
   mode: RecordingMode
+  /** where this recording carries on from, when it resumes a meeting that stopped (else 0) */
+  baseMs: number
+  /** the name of the meeting being resumed */
+  resumeTitle?: string
   /** analyser for the mic signal (level meter) */
   micAnalyser: AnalyserNode
   /** analyser for system audio; null for in-person mode */
   sysAnalyser: AnalyserNode | null
   startedAt: number
-  /** elapsed recording time excluding paused stretches */
+  /** elapsed recording time excluding paused stretches, on the meeting's clock (from baseMs when resumed) */
   elapsedMs: () => number
   /** how long every source has been below the silence floor (0 while paused) */
   silentMs: () => number
@@ -44,7 +48,14 @@ export interface RecorderHandles {
   cancel: () => Promise<void>
 }
 
-export async function startRecording(mode: RecordingMode): Promise<RecorderHandles> {
+/**
+ * Start recording. With `resumeOf`, carry on a meeting that stopped: the main
+ * process records into it and joins the new audio and transcript on the end.
+ */
+export async function startRecording(
+  mode: RecordingMode,
+  resumeOf?: { id: string; title: string }
+): Promise<RecorderHandles> {
   const micStream = await navigator.mediaDevices.getUserMedia({
     audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
   })
@@ -106,12 +117,40 @@ export async function startRecording(mode: RecordingMode): Promise<RecorderHandl
     mimeType: 'audio/webm;codecs=opus',
     audioBitsPerSecond: 64000
   })
-  recorder.ondataavailable = (e) => {
-    if (e.data.size > 0) chunks.push(e.data)
-  }
 
   // Whisper copy: 48k float -> 16k int16, streamed to disk in the main process
-  const id = await window.scribe.rec.begin(mode)
+  let id: string
+  let baseMs = 0
+  try {
+    if (resumeOf) {
+      const started = await window.scribe.rec.resume(resumeOf.id)
+      id = started.id
+      baseMs = started.baseMs
+    } else {
+      id = await window.scribe.rec.begin(mode)
+    }
+  } catch (err) {
+    micStream.getTracks().forEach((t) => t.stop())
+    sysStream?.getTracks().forEach((t) => t.stop())
+    ctx.close()
+    throw new Error(
+      err instanceof Error ? err.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : 'Could not start recording'
+    )
+  }
+
+  // the playback copy also goes to disk as it records (in order), so a crash
+  // or power cut doesn't lose it; the copy kept here is what gets saved
+  let toDisk = Promise.resolve()
+  recorder.ondataavailable = (e) => {
+    if (e.data.size === 0) return
+    chunks.push(e.data)
+    const data = e.data
+    toDisk = toDisk
+      .then(() => data.arrayBuffer())
+      .then((buf) => window.scribe.rec.webm(id, buf))
+      .catch(() => {})
+  }
+
   const frameSource = new MediaStreamTrackProcessor({ track: mixedTrack })
   const reader = frameSource.readable.getReader()
 
@@ -236,7 +275,7 @@ export async function startRecording(mode: RecordingMode): Promise<RecorderHandl
     ? setInterval(() => {
         if (pausedAt !== null || stopped) return
         energy.push({
-          t: Math.round((pausedAt ?? Date.now()) - startedAt - pausedTotal),
+          t: Math.round(segmentMs()),
           mic: readLevel(micAnalyser, micLevelBuf),
           sys: readLevel(sysAnalyser!, sysLevelBuf!)
         })
@@ -262,8 +301,13 @@ export async function startRecording(mode: RecordingMode): Promise<RecorderHandl
     if (level > SILENCE_LEVEL) lastSoundAt = Date.now()
   }, SILENCE_SAMPLE_MS)
 
-  function elapsedMs(): number {
+  /** time recorded in this session, excluding paused stretches */
+  function segmentMs(): number {
     return (pausedAt ?? Date.now()) - startedAt - pausedTotal
+  }
+
+  function elapsedMs(): number {
+    return baseMs + segmentMs()
   }
 
   function pause(): void {
@@ -298,7 +342,7 @@ export async function startRecording(mode: RecordingMode): Promise<RecorderHandl
   }
 
   async function stop(autoEnd: AutoEndReason | null = null): Promise<Meeting> {
-    const durationMs = elapsedMs()
+    const durationMs = segmentMs()
     const raw = await new Promise<Blob>((resolve) => {
       recorder.onstop = () => resolve(new Blob(chunks, { type: 'audio/webm' }))
       recorder.stop()
@@ -341,6 +385,8 @@ export async function startRecording(mode: RecordingMode): Promise<RecorderHandl
   return {
     id,
     mode,
+    baseMs,
+    resumeTitle: resumeOf?.title,
     micAnalyser,
     sysAnalyser,
     startedAt,

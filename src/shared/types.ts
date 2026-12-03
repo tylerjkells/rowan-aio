@@ -882,6 +882,19 @@ export interface NavRequest {
 /** why a recording stopped itself */
 export type AutoEndReason = 'silence' | 'overrun' | 'callEnded'
 
+/** whether a stopped recording can be carried on, and from where */
+export type ResumeCheck =
+  | { ok: true; mode: RecordingMode; baseMs: number; title: string }
+  | { ok: false; reason: string }
+
+/** a recording the app rescued at startup after it closed unexpectedly */
+export interface RecoveredOffer {
+  id: string
+  title: string
+  /** epoch ms the audio stops */
+  endedAt: number
+}
+
 /** one file found by a bulk import scan */
 export interface BulkCandidate {
   /** absolute path of the source file (also the selection key) */

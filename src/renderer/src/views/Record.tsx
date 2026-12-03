@@ -212,9 +212,12 @@ export function RecordView({
 
   async function discard(): Promise<void> {
     if (!rec) return
+    const resumed = rec.resumeTitle !== undefined
     const sure = await confirm({
-      title: 'Discard this recording?',
-      body: 'The audio will be deleted.',
+      title: resumed ? 'Discard what was recorded since resuming?' : 'Discard this recording?',
+      body: resumed
+        ? 'The audio recorded since you resumed is deleted. The meeting keeps everything it had before.'
+        : 'The audio will be deleted.',
       confirmLabel: 'Discard',
       danger: true
     })
@@ -294,17 +297,25 @@ export function RecordView({
       <input
         className="rec-title"
         value={recTitle}
-        placeholder={liveEvent?.title ?? 'Name this recording'}
+        placeholder={rec.resumeTitle ?? liveEvent?.title ?? 'Name this recording'}
         onChange={(e) => updateTitle(e.target.value)}
         onBlur={() => rec && window.scribe.rec.setTitle(rec.id, recTitle)}
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
         aria-label="Recording name"
         title={
-          liveEvent
-            ? 'Named after the calendar event unless you type a name'
-            : 'Give this recording a name'
+          rec.resumeTitle
+            ? 'Type a new name to rename the meeting'
+            : liveEvent
+              ? 'Named after the calendar event unless you type a name'
+              : 'Give this recording a name'
         }
       />
+      {rec.resumeTitle && (
+        <p className="mode-hint rec-resumed">
+          Resumed at {formatDuration(rec.baseMs)}. What you record now is added to the end of this
+          meeting, and its summary is rewritten to cover all of it.
+        </p>
+      )}
       <div className="rec-timer" aria-live="off">
         {formatDuration(elapsed)}
       </div>
